@@ -1,34 +1,37 @@
-// Barrel file: re-exports all route arrays in correct order
-export { healthRoutes } from "./health.js";
-export { songsRoutes } from "./songs.js";
-export { membersRoutes } from "./members.js";
-export { teamsRoutes } from "./teams.js";
-export { plansRoutes } from "./plans.js";
-export { scheduledPeopleRoutes } from "./scheduledPeople.js";
-export { attendanceRoutes } from "./attendances.js";
-export { adminSchedulingRoutes } from "./adminScheduling.js";
-export { portalRoutes } from "./portal.js";
-export { planTemplatesRoutes } from "./planTemplates.js";
-export { emailRoutes } from "./email.js";
-export { statsRoutes } from "./stats.js";
-export { fcmRoutes } from "./fcm.js";
-export { mediaRoutes } from "./media.js";
-export { annotationsRoutes } from "./annotations.js";
-export { icalRoutes } from "./ical.js";
-export { directoryRoutes } from "./directory.js";
-export { checklistRoutes } from "./checklist.js";
-export { audioRoutes } from "./audio.js";
-export { replacementRoutes } from "./replacement.js";
-export { invitationRoutes } from "./invitation.js";
-export { pollsRoutes } from "./polls.js";
-export { announcementsRoutes } from "./announcements.js";
-export { messagesRoutes } from "./messages.js";
-export { csvRoutes } from "./csv.js";
-export { pcoSyncRoutes } from "./pcoSync.js";
-export { eventsRoutes } from "./events.js";
-export { searchRoutes } from "./search.js";
-export { webhooksRoutes } from "./webhooks.js";
-export { autoScheduleRoutes } from "./autoSchedule.js";
+// Barrel file: imports all route arrays and combines them in correct order.
+// Must be `import` (not `export ... from`) — a re-export only forwards the
+// binding to modules importing FROM this file, it does not create a local
+// variable usable below, which is what routes0/routes2/routes3 need.
+import { healthRoutes } from "./health.js";
+import { songsRoutes } from "./songs.js";
+import { membersRoutes } from "./members.js";
+import { teamsRoutes } from "./teams.js";
+import { plansRoutes } from "./plans.js";
+import { scheduledPeopleRoutes } from "./scheduledPeople.js";
+import { attendanceRoutes } from "./attendances.js";
+import { adminSchedulingRoutes } from "./adminScheduling.js";
+import { portalRoutes } from "./portal.js";
+import { planTemplatesRoutes } from "./planTemplates.js";
+import { emailRoutes } from "./email.js";
+import { statsRoutes } from "./stats.js";
+import { fcmRoutes } from "./fcm.js";
+import { mediaRoutes } from "./media.js";
+import { annotationsRoutes } from "./annotations.js";
+import { icalRoutes } from "./ical.js";
+import { directoryRoutes } from "./directory.js";
+import { checklistRoutes } from "./checklist.js";
+import { audioRoutes } from "./audio.js";
+import { replacementRoutes } from "./replacement.js";
+import { invitationRoutes } from "./invitation.js";
+import { pollsRoutes } from "./polls.js";
+import { announcementsRoutes } from "./announcements.js";
+import { messagesRoutes } from "./messages.js";
+import { csvRoutes } from "./csv.js";
+import { pcoSyncRoutes } from "./pcoSync.js";
+import { eventsRoutes } from "./events.js";
+import { searchRoutes } from "./search.js";
+import { webhooksRoutes } from "./webhooks.js";
+import { autoScheduleRoutes } from "./autoSchedule.js";
 
 // Combined arrays preserving original ordering
 const routes0 = [
