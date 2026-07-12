@@ -119,10 +119,22 @@ async function verifyFirebaseToken(token, env) {
     // FIREBASE_PROJECT_ID is not a secret (it's the public Firebase project id),
     // but Cloudflare secrets may be missing/misconfigured in some environments.
     // Use a safe fallback to avoid rejecting valid tokens due to env drift.
-    const projectId = env.FIREBASE_PROJECT_ID || 'eglise-app-b81b0'
-
-    if (payload.iss !== `https://securetoken.google.com/${projectId}`) return null
-    if (payload.aud !== projectId) return null
+    //
+    // Accepts tokens from either this Worker's own Firebase project OR the
+    // eglise-cieux-ouverts Nuxt site's project: the site's admin toolbar
+    // (EventManager.vue) calls /api/church-events/* with its own Firebase
+    // session, which is a different project than this Worker's. Both are
+    // legitimate first-party callers signing in via Google — this just
+    // widens which project's tokens are accepted, it does not weaken
+    // per-request signature/expiry verification below.
+    const allowedProjectIds = [
+      env.FIREBASE_PROJECT_ID || 'eglise-app-b81b0',
+      'eglise-cieux-ouverts',
+    ]
+    const projectId = allowedProjectIds.find(
+      (id) => payload.iss === `https://securetoken.google.com/${id}` && payload.aud === id
+    )
+    if (!projectId) return null
 
     const now = Math.floor(Date.now() / 1000)
     if (!payload.exp || Number(payload.exp) <= now) return null
