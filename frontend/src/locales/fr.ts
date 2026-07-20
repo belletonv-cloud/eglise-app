@@ -522,8 +522,10 @@ export default {
     section_music: "Musique",
     section_communication: "Communication",
     section_general: "Général",
+    section_content: "Contenu",
     section_admin: "Administration",
     admin: "Administration",
+    inbox: "Messagerie",
   },
   apps: {
     title: "Apps",
