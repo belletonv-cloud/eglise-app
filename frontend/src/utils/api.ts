@@ -5,7 +5,13 @@ declare global {
 }
 
 const DEFAULT_BASE = "https://eglise-app.belletonv.workers.dev";
-globalThis.__API_BASE__ = globalThis.__API_BASE__ || DEFAULT_BASE;
+// VITE_API_BASE (défini au build) permet de cibler le Worker recette sans
+// toucher au comportement prod (fallback DEFAULT_BASE) ni local (localhost).
+const BUILD_BASE =
+  (typeof import.meta !== "undefined" &&
+    (import.meta as { env?: Record<string, string> }).env?.VITE_API_BASE) ||
+  "";
+globalThis.__API_BASE__ = globalThis.__API_BASE__ || BUILD_BASE || DEFAULT_BASE;
 
 // Detect demo mode - force mock data
 const isDemoMode =
@@ -18,7 +24,7 @@ export function getApiBase(): string {
   ) {
     return "http://localhost:8787";
   }
-  return globalThis.__API_BASE__ || DEFAULT_BASE;
+  return globalThis.__API_BASE__ || BUILD_BASE || DEFAULT_BASE;
 }
 
 export async function authenticatedFetch(

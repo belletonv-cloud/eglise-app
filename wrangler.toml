@@ -17,7 +17,28 @@ enabled = true
 invocation_logs = true
 head_sampling_rate = 1
 
+# ── Environnement RECETTE (isolé de la prod) ───────────────────────────────
+# Worker + D1 séparés, pas de cron (aucun email de digest/rappel automatique
+# depuis la recette). Déploiement : `wrangler deploy --env recette`.
+# La database_id est renseignée après `wrangler d1 create eglise-db-recette`.
+[env.recette]
+name = "eglise-app-recette"
+
+[[env.recette.d1_databases]]
+binding = "DB"
+database_name = "eglise-db-recette"
+database_id = "REPLACE_AFTER_D1_CREATE"
+
+[env.recette.vars]
+ENVIRONMENT = "recette"
+
+[env.recette.observability.logs]
+enabled = true
+invocation_logs = true
+head_sampling_rate = 1
+
 # ── Required secrets (set via `wrangler secret put <NAME>`) ────────────────
+# En recette : `wrangler secret put <NAME> --env recette` (clés sandbox/test).
 # Run each command to configure production secrets:
 #
 #   wrangler secret put FIREBASE_PROJECT_ID     # Firebase project ID for token verification (auth.js)
