@@ -303,7 +303,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { api } from "../utils/api";
+import { api, authenticatedFetch, getApiBase } from "../utils/api";
 import { confirmDialog } from "../stores/confirm";
 import { useToast } from "../stores/toast";
 
@@ -412,12 +412,51 @@ async function setAvailability(status: "confirmed" | "declined") {
     await updateStatus(mine, status);
 }
 
+// Appel direct (pas via api.schedulePerson) : le client API générique avale les
+// erreurs HTTP non-404 et renvoie `null`, ce qui masquait silencieusement les
+// conflits 409 (anti-double-réservation) — l'utilisateur voyait "Ajouté ✅"
+// alors que rien n'avait été enregistré. Ici on lit le vrai statut + corps.
+async function postScheduledPerson(body: Record<string, unknown>) {
+    const res = await authenticatedFetch(
+        `${getApiBase()}/api/plans/${props.planId}/scheduled-people`,
+        { method: "POST", body: JSON.stringify(body) },
+    );
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+}
+
+function conflictMessage(data: any): string {
+    if (data?.sameDay) {
+        const c = data.conflict || {};
+        return t("schedulePeople.toast.conflict_same_day", {
+            time: c.time || "?",
+            team: c.team_name || t("schedulePeople.toast.unknown_team"),
+        });
+    }
+    return t("schedulePeople.toast.conflict_same_plan");
+}
+
 async function addPerson() {
-    await api.schedulePerson(props.planId, {
+    const payload = {
         member_id: parseInt(newPerson.value.member_id),
         position: newPerson.value.position || undefined,
         team_id: newPerson.value.team_id || undefined,
-    });
+    };
+    let res = await postScheduledPerson(payload);
+
+    if (!res.ok && res.status === 409) {
+        const proceed = await confirmDialog(
+            `${conflictMessage(res.data)} ${t("schedulePeople.toast.force_question")}`,
+        );
+        if (!proceed) return;
+        res = await postScheduledPerson({ ...payload, force: true, forced_by: currentMemberId.value });
+    }
+
+    if (!res.ok) {
+        show(res.data?.error || t("schedulePeople.toast.error"), "error");
+        return;
+    }
+
     show(t("schedulePeople.toast.added"), "success");
     showAdd.value = false;
     newPerson.value = { member_id: "", position: "", team_id: undefined };

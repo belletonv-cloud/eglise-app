@@ -339,6 +339,87 @@ test.describe('Plans flow', () => {
     await expect(page.getByText('Pierre Dubois').first()).toBeVisible()
   })
 
+  test('5b. Anti-double-réservation : conflit le même jour, force possible', async ({ page }) => {
+    await page.addInitScript(() => {
+      const now = new Date()
+      const Y = now.getFullYear()
+      const M = String(now.getMonth() + 1).padStart(2, '0')
+      const d = (day: number) => `${Y}-${M}-${String(day).padStart(2, '0')}`
+
+      const plan = { id: 1, service_type_id: 1, service_type_name: 'Culte', date: d(21), time: '10:00', theme: 'Culte du matin', status: 'published', notes: '', created_at: '2026-06-02T08:00:00Z' }
+      let posted = 0
+
+      const origFetch = window.fetch.bind(window)
+      window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+        const method = init?.method || 'GET'
+        if (!url.includes('/api/')) return origFetch(input, init)
+        const path = new URL(url).pathname
+
+        if (/^\/api\/plans\/\d+$/.test(path) && method === 'GET') {
+          return new Response(JSON.stringify(plan), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (/^\/api\/plans\/\d+\/items$/.test(path) && method === 'GET') {
+          return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (/^\/api\/plans\/\d+\/scheduled-people$/.test(path) && method === 'GET') {
+          return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (/^\/api\/plans\/\d+\/checklist$/.test(path) && method === 'GET') {
+          return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (/^\/api\/plans\/\d+\/attendances$/.test(path) && method === 'GET') {
+          return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (path === '/api/members' && method === 'GET') {
+          return new Response(JSON.stringify([{ id: 1, first_name: 'Jean', last_name: 'Dupont' }]), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (path === '/api/teams' && method === 'GET') {
+          return new Response(JSON.stringify([{ id: 1, name: 'Louange/Adoration', member_count: 5 }]), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (path === '/api/me' && method === 'GET') {
+          return new Response(JSON.stringify({ id: 1, first_name: 'Admin', last_name: 'Démo', email: 'admin@demo.church' }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (path === '/api/member-exceptions' && method === 'GET') {
+          return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (/^\/api\/plans\/\d+\/scheduled-people$/.test(path) && method === 'POST') {
+          posted++
+          const body = JSON.parse(init?.body as string || '{}')
+          if (!body.force) {
+            // Premier essai : conflit — Jean est déjà planifié le même jour sur un autre service
+            return new Response(JSON.stringify({
+              error: 'Member already scheduled on another service the same day',
+              sameDay: true,
+              conflict: { id: 9, plan_id: 2, date: plan.date, time: '18:00', team_name: 'Louange/Adoration' },
+            }), { status: 409, headers: { 'Content-Type': 'application/json' } })
+          }
+          // Second essai (force=true) : accepté
+          return new Response(JSON.stringify({ id: 5, plan_id: 1, member_id: 1, first_name: 'Jean', last_name: 'Dupont' }), { status: 201, headers: { 'Content-Type': 'application/json' } })
+        }
+
+        return new Response(JSON.stringify({}), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      }
+      ;(window as any).__getPosted = () => posted
+    })
+
+    await page.goto('/plans/1?demo=1')
+    await page.waitForSelector('text=+ Ajouter', { timeout: 15000 })
+
+    await page.getByRole('button', { name: '+ Ajouter', exact: true }).click()
+    await page.locator('select').first().selectOption('1')
+    await page.getByRole('button', { name: 'Ajouter', exact: true }).click()
+
+    // Le conflit doit être affiché — pas de faux succès silencieux
+    await expect(page.getByText(/déjà planifié.*18:00.*Louange/)).toBeVisible({ timeout: 5000 })
+    await expect(page.getByText(/Forcer l'ajout quand même/)).toBeVisible()
+
+    // Confirmer le forçage : le second POST (force=true) doit réussir
+    await page.getByRole('button', { name: 'Confirmer' }).click()
+    await expect(page.getByText('Bénévole ajouté')).toBeVisible({ timeout: 5000 })
+    expect(await page.evaluate(() => (window as any).__getPosted())).toBe(2)
+  })
+
   test('6. Plan song assignment', async ({ page }) => {
     await page.addInitScript(() => {
       const now = new Date()

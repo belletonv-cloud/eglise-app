@@ -10,6 +10,7 @@ import {
 import { validate, validationError } from '../validate.js'
 import {
   hasPermission,
+  getMemberFromRequest,
 } from "../auth.js";
 import { route } from "../routes.js";
 import { sendFcmV1FireAndForget } from "../fcm.js";
@@ -22,12 +23,17 @@ export const scheduledPeopleRoutes = [
     "GET",
     "/api/plans/:id/scheduled-people",
     async (request, env, params) => {
+      const caller = await getMemberFromRequest(request, env);
+      if (!caller) return json({ error: "Not authenticated" }, 401);
       const planId = requireId(params);
       if (!planId) return badRequest("ID plan invalide");
       const plan = await env.DB.prepare("SELECT id FROM plans WHERE id = ?")
         .bind(planId)
         .first();
       if (!plan) return notFound("Plan non trouvé");
+      const isAdmin =
+        caller.role === "admin" ||
+        (await hasPermission(request, env, "edit_members"));
       const people = await env.DB.prepare(
         `
       SELECT sp.*, m.first_name, m.last_name, m.email, m.phone,
@@ -41,7 +47,14 @@ export const scheduledPeopleRoutes = [
       )
         .bind(planId)
         .all();
-      return json(people.results);
+      const results = people.results.map((p) => {
+        if (!isAdmin) {
+          const { email, phone, ...rest } = p;
+          return rest;
+        }
+        return p;
+      });
+      return json(results);
     },
   ),
 
@@ -107,6 +120,33 @@ export const scheduledPeopleRoutes = [
           { error: "Member already scheduled for this plan", conflict },
           409,
         );
+      }
+
+      // Anti-double-réservation cross-plan : le membre est-il déjà planifié sur
+      // un AUTRE service le même jour ? (deux cultes le même dimanche, etc.)
+      // Non couvert par le contrôle same-plan ci-dessus. Ignoré si force.
+      if (!body.force) {
+        const sameDayConflict = await env.DB.prepare(
+          `SELECT sp.id, sp.plan_id, sp.position, p.date, p.time, t.name AS team_name
+           FROM scheduled_people sp
+           JOIN plans p ON p.id = sp.plan_id
+           LEFT JOIN teams t ON t.id = sp.team_id
+           WHERE sp.member_id = ? AND p.date = ? AND sp.plan_id != ?
+             AND (sp.status IS NULL OR sp.status != 'declined')
+           LIMIT 1`,
+        )
+          .bind(body.member_id, plan.date, planId)
+          .first();
+        if (sameDayConflict) {
+          return json(
+            {
+              error: "Member already scheduled on another service the same day",
+              conflict: sameDayConflict,
+              sameDay: true,
+            },
+            409,
+          );
+        }
       }
 
       // If forcing, log the conflict for audit

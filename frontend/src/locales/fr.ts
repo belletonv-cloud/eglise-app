@@ -188,6 +188,10 @@ export default {
       added_anyway: "Bénévole ajouté malgré le conflit",
       error: "Erreur",
       replaced: "Remplacé par {name}",
+      conflict_same_plan: "Ce membre est déjà planifié sur ce service.",
+      conflict_same_day: "Ce membre est déjà planifié à {time} pour {team} le même jour.",
+      unknown_team: "un autre service",
+      force_question: "Forcer l'ajout quand même ?",
     },
   },
   volunteerPreferences: {
