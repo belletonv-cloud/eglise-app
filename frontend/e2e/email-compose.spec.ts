@@ -145,4 +145,44 @@ test.describe('Email — Composition et envoi', () => {
     await expect(selects.nth(1)).toBeVisible({ timeout: 5000 })
     await expect(selects.nth(1)).toContainText('Louange/Adoration')
   })
+
+  test('envoi groupé : garde-fou de confirmation (anti-envoi involontaire)', async ({ page }) => {
+    await page.addInitScript(() => {
+      const members = [
+        { id: 1, first_name: 'Jean', last_name: 'Dupont', email: 'jean@example.test' },
+        { id: 2, first_name: 'Marie', last_name: 'Martin', email: 'marie@example.test' },
+      ]
+      const origFetch = window.fetch.bind(window)
+      window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+        const method = init?.method || 'GET'
+        if (!url.includes('/api/')) return origFetch(input, init)
+        const path = new URL(url).pathname
+        if (path === '/api/members' && method === 'GET') {
+          return new Response(JSON.stringify({ data: members, totalCount: members.length }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (path === '/api/send-bulk-email' && method === 'POST') {
+          ;(window as any).__bulkSent = true
+          return new Response(JSON.stringify({ sent: 2, failed: 0, errors: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      }
+    })
+
+    await page.goto('/email?demo=1')
+    await page.waitForLoadState('networkidle')
+
+    // Cible = membres choisis
+    await page.locator('form select').first().selectOption('members')
+    await page.getByRole('checkbox').first().check()
+    await page.locator('input[type="text"]').first().fill('Sujet test')
+    await page.locator('textarea').first().fill('<p>Corps</p>')
+
+    // Clic sur Envoyer : une confirmation DOIT apparaître avant tout envoi
+    await page.getByRole('button', { name: /Envoyer/ }).click()
+    await expect(page.getByText(/Confirmer l'envoi/)).toBeVisible({ timeout: 5000 })
+
+    // Aucun envoi tant que non confirmé (garde-fou)
+    expect(await page.evaluate(() => (window as any).__bulkSent === true)).toBe(false)
+  })
 })
