@@ -3,6 +3,8 @@ import { CORS, json } from "./lib.js";
 import { requirePermission } from "./auth.js";
 import { rateLimit } from "./rate-limit.js";
 import { processWebhookRetries } from "./webhooks.js";
+import { selectUndigestedAccesses, formatDigestHtml, markDigested } from "./digest.js";
+import { sendFcmV1 } from "./fcm.js";
 import { logApiCall } from "./logger.js";
 import { routes0, routes2, routes3 } from "./routes/index.js";
 
@@ -54,10 +56,14 @@ const RBAC_GUARDS = [
   { prefix: "/api/messages", perm: "edit_members" },
   { prefix: "/api/member-exceptions", perm: "manage_members" },
   { prefix: "/api/communication-preferences", perm: "edit_members" },
+  { prefix: "/api/resources", perm: "manage_resources" },
+  { prefix: "/api/participation-requests", perm: "manage_members" },
 ];
 
 function checkRbacGuard(path, method) {
   if (method === "GET" || method === "OPTIONS") return null;
+  // /api/member/* (surface membre connecté) est volontairement hors guards :
+  // chaque handler fait sa propre auth via getMemberFromRequest.
   const memberPaths = [
     /^\/api\/arrangements\/\d+\/drawings(\/|$)/,
     /^\/api\/arrangements\/\d+\/annotations(\/|$)/,
@@ -170,5 +176,53 @@ export default {
 
     await sendReminders(2, "reminder_j2_sent");
     await sendReminders(1, "reminder_j1_sent");
+
+    // Digest quotidien des consultations de ressources → ADMIN_EMAIL.
+    // try/catch isolé : une panne Resend ne doit pas casser les rappels J-1/J-2.
+    try {
+      const accesses = await selectUndigestedAccesses(env.DB);
+      if (accesses.length && apiKey && env.ADMIN_EMAIL) {
+        const res = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            from,
+            to: env.ADMIN_EMAIL,
+            subject: `Ressources : ${accesses.length} consultation(s) récente(s)`,
+            html: formatDigestHtml(accesses),
+          }),
+        });
+        // markDigested seulement après envoi réussi (idempotent en cas d'échec)
+        if (res.ok) {
+          await markDigested(env.DB, accesses.map((a) => a.id));
+          // Push FCM vers les admins (best-effort, gardé par le secret)
+          if (env.FCM_SERVICE_ACCOUNT) {
+            try {
+              const tokens = (
+                await env.DB.prepare(
+                  `SELECT DISTINCT nt.token FROM notification_tokens nt
+                   JOIN members m ON m.id = nt.member_id WHERE m.role = 'admin'`,
+                ).all()
+              ).results.map((r) => r.token);
+              if (tokens.length) {
+                await sendFcmV1(
+                  JSON.parse(env.FCM_SERVICE_ACCOUNT),
+                  tokens,
+                  "Ressources consultées",
+                  `${accesses.length} consultation(s) depuis le dernier récapitulatif`,
+                );
+              }
+            } catch (e) {
+              console.error("digest FCM push failed", e);
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.error("resource digest failed", e);
+    }
   },
 };

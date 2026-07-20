@@ -126,6 +126,16 @@ const router = createRouter({
       component: () => import("../views/EmailCompose.vue"),
     },
     {
+      path: "/resources",
+      name: "resources",
+      component: () => import("../views/ResourcesList.vue"),
+    },
+    {
+      path: "/requests",
+      name: "participation-requests",
+      component: () => import("../views/ParticipationRequests.vue"),
+    },
+    {
       path: "/email-templates",
       name: "email-templates",
       component: () => import("../views/EmailTemplatesList.vue"),

@@ -21,15 +21,19 @@
             <div class="p-3">
               <div class="flex items-start justify-between">
                 <h3 class="font-bold text-gray-800 dark:text-gray-100 text-sm flex-1">{{ ev.title }}</h3>
-                <button @click="openActions(ev)" class="ml-2 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer">⚙️</button>
+                <button @click="openParticipants(ev.originalId, ev.date, ev.title)" class="ml-1 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer" :title="$t('eventParticipants.title')">👥</button>
+                <button @click="openActions(ev)" class="ml-1 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer">⚙️</button>
               </div>
               <div class="flex items-center gap-2 mt-1 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">
                 <span>📆 {{ ev.dateLabel }}</span>
                 <span v-if="ev.startTime">🕐 {{ ev.startTime }}</span>
               </div>
               <div v-if="ev.location" class="text-xs text-gray-500 dark:text-gray-400 mt-1">📍 {{ ev.location }}</div>
-              <div class="flex items-center gap-2 mt-2">
+              <div class="flex items-center gap-2 mt-2 flex-wrap">
                 <span class="text-xs px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300">{{ ev.ruleLabel }}</span>
+                <span v-if="participantsBadge(ev.originalId, ev.date)" class="text-xs px-1.5 py-0.5 rounded bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300">
+                  ✓ {{ participantsBadge(ev.originalId, ev.date) }}
+                </span>
                 <span v-if="ev.cancelled" class="text-xs px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300">Annulé</span>
                 <span v-if="ev.moved" class="text-xs px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-300">Décalé → {{ ev.movedTo }}</span>
               </div>
@@ -52,13 +56,17 @@
             <div class="p-3">
               <div class="flex items-start justify-between">
                 <h3 class="font-bold text-gray-800 dark:text-gray-100 text-sm flex-1">{{ ev.title }}</h3>
-                <button @click="openOneTimeActions(ev)" class="ml-2 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer">⚙️</button>
+                <button @click="openParticipants(ev.id, null, ev.title)" class="ml-1 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer" :title="$t('eventParticipants.title')">👥</button>
+                <button @click="openOneTimeActions(ev)" class="ml-1 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer">⚙️</button>
               </div>
               <div class="flex items-center gap-2 mt-1 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">
                 <span>📆 {{ formatDate(ev.start_date) }}</span>
                 <span v-if="ev.start_time">🕐 {{ ev.start_time }}</span>
               </div>
               <div v-if="ev.location" class="text-xs text-gray-500 dark:text-gray-400 mt-1">📍 {{ ev.location }}</div>
+              <span v-if="participantsBadge(ev.id, null)" class="inline-block mt-2 text-xs px-1.5 py-0.5 rounded bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 mr-1">
+                ✓ {{ participantsBadge(ev.id, null) }}
+              </span>
               <span v-if="ev.status === 'cancelled'" class="inline-block mt-2 text-xs px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300">Annulé</span>
             </div>
           </div>
@@ -134,6 +142,47 @@
 
         <div class="flex gap-3 justify-end pt-4">
           <button @click="showOneTimeActionsModal = false" class="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer text-sm">Fermer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal participants -->
+    <div v-if="showParticipantsModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" @click.self="showParticipantsModal = false">
+      <div class="bg-white dark:bg-gray-900 rounded-xl p-6 w-full max-w-md shadow-xl max-h-[80vh] overflow-y-auto">
+        <h3 class="text-lg font-bold mb-1 text-gray-800 dark:text-gray-100">👥 {{ participantsTitle }}</h3>
+        <p v-if="participantsOccurrence" class="text-sm text-gray-500 dark:text-gray-400 mb-3">{{ formatDate(participantsOccurrence) }}</p>
+        <p v-else class="mb-3"></p>
+
+        <div v-if="participantsLoading" class="text-center py-6 text-gray-500">{{ $t('loading') }}</div>
+        <template v-else>
+          <div class="space-y-2 mb-4">
+            <div v-for="p in participants" :key="p.id"
+              class="flex items-center justify-between gap-2 py-1.5 px-2 rounded-lg bg-gray-50 dark:bg-gray-800">
+              <span class="text-sm text-gray-800 dark:text-gray-200">{{ p.first_name }} {{ p.last_name }}</span>
+              <div class="flex items-center gap-2">
+                <span :class="['px-2 py-0.5 text-xs rounded-full font-medium', attendancePill(p.attendance_status)]">
+                  {{ $t('eventParticipants.status_' + p.attendance_status) }}
+                </span>
+                <button @click="removeParticipant(p)" class="text-xs text-red-600 hover:underline cursor-pointer">✕</button>
+              </div>
+            </div>
+            <p v-if="participants.length === 0" class="text-sm text-gray-500 text-center py-3">{{ $t('eventParticipants.empty') }}</p>
+          </div>
+
+          <div class="flex gap-2">
+            <select v-model="newParticipantId" class="flex-1 px-3 py-2 border rounded-lg text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
+              <option :value="null">{{ $t('eventParticipants.select_member') }}</option>
+              <option v-for="m in availableMembers" :key="m.id" :value="m.id">{{ m.first_name }} {{ m.last_name }}</option>
+            </select>
+            <button @click="addParticipant" :disabled="!newParticipantId"
+              class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 text-sm cursor-pointer">
+              {{ $t('eventParticipants.add_member') }}
+            </button>
+          </div>
+        </template>
+
+        <div class="flex gap-3 justify-end pt-4">
+          <button @click="showParticipantsModal = false" class="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer text-sm">Fermer</button>
         </div>
       </div>
     </div>
@@ -377,7 +426,89 @@ const load = async () => {
     const r = await api.getChurchEvents()
     items.value = r.data ?? r
   } catch (e) { console.warn('ChurchEvents: failed to load events', e) }
+  try {
+    const s = await api.getEventParticipantsSummary()
+    const map: Record<string, { confirmed: number; total: number }> = {}
+    for (const row of (s?.data || [])) {
+      map[`${row.event_id}|${row.occurrence_date || ''}`] = { confirmed: row.confirmed || 0, total: row.total || 0 }
+    }
+    summaries.value = map
+  } catch (e) { console.warn('ChurchEvents: failed to load participant summaries', e) }
   finally { loading.value = false }
+}
+
+// ---- Participants ----
+const summaries = ref<Record<string, { confirmed: number; total: number }>>({})
+const showParticipantsModal = ref(false)
+const participantsLoading = ref(false)
+const participants = ref<any[]>([])
+const allMembers = ref<any[]>([])
+const newParticipantId = ref<number | null>(null)
+const participantsEventId = ref<number | null>(null)
+const participantsOccurrence = ref<string | null>(null)
+const participantsTitle = ref('')
+
+const availableMembers = computed(() =>
+  allMembers.value.filter(m => !participants.value.some(p => p.member_id === m.id)))
+
+// Combine le résumé de l'occurrence exacte + celui "toutes occurrences" (date NULL)
+function participantsBadge(eventId: number, date: string | null): string | null {
+  const exact = summaries.value[`${eventId}|${date || ''}`]
+  const global = date ? summaries.value[`${eventId}|`] : null
+  const confirmed = (exact?.confirmed || 0) + (global?.confirmed || 0)
+  const total = (exact?.total || 0) + (global?.total || 0)
+  if (!total) return null
+  return t('eventParticipants.confirmed_badge', { confirmed, total })
+}
+
+function attendancePill(status: string): string {
+  if (status === 'present') return 'bg-green-100 text-green-800'
+  if (status === 'absent') return 'bg-red-100 text-red-800'
+  if (status === 'maybe') return 'bg-amber-100 text-amber-800'
+  return 'bg-gray-100 text-gray-600'
+}
+
+async function openParticipants(eventId: number, date: string | null, title: string) {
+  participantsEventId.value = eventId
+  participantsOccurrence.value = date
+  participantsTitle.value = title
+  showParticipantsModal.value = true
+  participantsLoading.value = true
+  try {
+    const [res, mbrs] = await Promise.all([
+      api.getEventParticipants(eventId),
+      allMembers.value.length ? Promise.resolve(allMembers.value) : api.getMembers({ size: 500 }),
+    ])
+    // Montre les participants de l'occurrence choisie + ceux "toutes occurrences"
+    const rows = res?.data || []
+    participants.value = date
+      ? rows.filter((p: any) => !p.occurrence_date || p.occurrence_date === date)
+      : rows
+    if (!allMembers.value.length) allMembers.value = (mbrs as any)?.data || mbrs || []
+  } catch (e) { console.warn('ChurchEvents: failed to load participants', e) }
+  finally { participantsLoading.value = false }
+}
+
+async function addParticipant() {
+  if (!participantsEventId.value || !newParticipantId.value) return
+  try {
+    await api.addEventParticipants(participantsEventId.value, {
+      member_ids: [newParticipantId.value],
+      occurrence_date: participantsOccurrence.value || undefined,
+    })
+    newParticipantId.value = null
+    await openParticipants(participantsEventId.value, participantsOccurrence.value, participantsTitle.value)
+    await load()
+  } catch (e: any) { showToast(e.message, 'error') }
+}
+
+async function removeParticipant(p: any) {
+  if (!participantsEventId.value) return
+  try {
+    await api.removeEventParticipant(participantsEventId.value, p.id)
+    await openParticipants(participantsEventId.value, participantsOccurrence.value, participantsTitle.value)
+    await load()
+  } catch (e: any) { showToast(e.message, 'error') }
 }
 
 onMounted(load)

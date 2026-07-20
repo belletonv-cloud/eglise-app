@@ -425,6 +425,62 @@ const API_ROUTES: Record<
   },
   sendMessage: { path: "/api/messages", method: "POST", hasBody: true },
 
+  // Ressources partagées (espace membre)
+  getResources: { path: "/api/resources", method: "GET", isList: true },
+  getResource: { path: "/api/resources/{id}", method: "GET", hasId: true },
+  createResource: { path: "/api/resources", method: "POST", hasBody: true },
+  updateResource: {
+    path: "/api/resources/{id}",
+    method: "PUT",
+    hasId: true,
+    hasBody: true,
+  },
+  deleteResource: {
+    path: "/api/resources/{id}",
+    method: "DELETE",
+    hasId: true,
+  },
+
+  // Demandes de participation / candidatures
+  getParticipationRequests: {
+    path: "/api/participation-requests",
+    method: "GET",
+    isList: true,
+  },
+  createParticipationRequest: {
+    path: "/api/participation-requests",
+    method: "POST",
+    hasBody: true,
+  },
+  updateParticipationRequest: {
+    path: "/api/participation-requests/{id}",
+    method: "PUT",
+    hasId: true,
+    hasBody: true,
+  },
+
+  // Participants aux événements
+  getEventParticipants: {
+    path: "/api/church-events/{id}/participants",
+    method: "GET",
+    hasId: true,
+  },
+  addEventParticipants: {
+    path: "/api/church-events/{id}/participants",
+    method: "POST",
+    hasId: true,
+    hasBody: true,
+  },
+  removeEventParticipant: {
+    path: "/api/church-events/{groupId}/participants/{memberId}",
+    method: "DELETE",
+    hasId: true,
+  },
+  getEventParticipantsSummary: {
+    path: "/api/church-event-participants/summary",
+    method: "GET",
+  },
+
   // Email
   sendEmail: { path: "/api/send-email", method: "POST", hasBody: true },
   sendBulkEmail: {
@@ -1317,6 +1373,24 @@ interface ApiClient {
   getMessage(id: number, params?: Record<string, any>): Promise<any>;
   markMessageRead(id: number, data?: any): Promise<any>;
   sendMessage(data: any): Promise<any>;
+
+  // Ressources partagées (espace membre)
+  getResources(params?: Record<string, any>): Promise<any>;
+  getResource(id: number): Promise<any>;
+  createResource(data: any): Promise<any>;
+  updateResource(id: number, data: any): Promise<any>;
+  deleteResource(id: number): Promise<any>;
+
+  // Demandes de participation / candidatures
+  getParticipationRequests(params?: Record<string, any>): Promise<any>;
+  createParticipationRequest(data: any): Promise<any>;
+  updateParticipationRequest(id: number, data: any): Promise<any>;
+
+  // Participants aux événements
+  getEventParticipants(eventId: number, params?: Record<string, any>): Promise<any>;
+  addEventParticipants(eventId: number, data: any): Promise<any>;
+  removeEventParticipant(eventId: number, participantId: number): Promise<any>;
+  getEventParticipantsSummary(params?: Record<string, any>): Promise<any>;
 
   // Email
   sendEmail(data: any): Promise<any>;

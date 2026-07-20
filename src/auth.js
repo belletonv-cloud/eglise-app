@@ -8,8 +8,8 @@ export const ROLE_PERMISSIONS = {
   member: ['annotate', 'respond_schedule', 'edit_own_profile'],
   scheduler: ['schedule', 'view_conflicts', 'force_schedule'],
   // editor can manage members/teams AND publish content (announcements, polls)
-  editor: ['edit_members', 'edit_teams', 'manage_members', 'edit_announcements'],
-  music_director: ['schedule', 'edit_music', 'view_conflicts', 'edit_announcements'],
+  editor: ['edit_members', 'edit_teams', 'manage_members', 'edit_announcements', 'manage_resources'],
+  music_director: ['schedule', 'edit_music', 'view_conflicts', 'edit_announcements', 'manage_resources'],
   tech_director: ['schedule', 'view_conflicts', 'edit_tech'],
   volunteer: [],
   viewer: [],

@@ -12,6 +12,7 @@
           <option value="single">{{$t('email.recipient_single')}}</option>
           <option value="team">{{$t('email.recipient_team')}}</option>
           <option value="plan">{{$t('email.recipient_plan')}}</option>
+          <option value="house_group">{{$t('email.recipient_house_group')}}</option>
         </select>
       </div>
 
@@ -37,6 +38,15 @@
           class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
           <option :value="null">{{$t('email.select')}}</option>
           <option v-for="p in plans" :key="p.id" :value="p.id">{{ p.date }} - {{ p.service_type_name || $t('email.plan') }}</option>
+        </select>
+      </div>
+
+      <div v-else-if="recipientType === 'house_group'">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{$t('email.house_group')}}</label>
+        <select v-model="bulkGroupId" required
+          class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
+          <option :value="null">{{$t('email.select')}}</option>
+          <option v-for="g in houseGroups" :key="g.id" :value="g.id">{{ g.name }}</option>
         </select>
       </div>
 
@@ -117,8 +127,10 @@ const { t } = useI18n()
 const recipientType = ref('single')
 const bulkTeamId = ref<number | null>(null)
 const bulkPlanId = ref<number | null>(null)
+const bulkGroupId = ref<number | null>(null)
 const teams = ref<any[]>([])
 const plans = ref<any[]>([])
+const houseGroups = ref<any[]>([])
 
 const form = ref({ recipient_email: '', subject: '', body: '' })
 const loading = ref(false)
@@ -127,13 +139,15 @@ const logs = ref<any[]>([])
 
 async function loadData() {
   try {
-    const [tms, pls, lgs] = await Promise.all([
+    const [tms, pls, grps, lgs] = await Promise.all([
       api.getTeams(),
       api.getPlans(),
+      api.getHouseGroups(),
       api.getEmailLogs(),
     ])
     teams.value = tms
     plans.value = pls
+    houseGroups.value = grps || []
     logs.value = lgs.slice(-10).reverse()
   } catch (e) { console.warn('EmailCompose: failed to load teams/plans/logs', e) }
 }
@@ -155,12 +169,13 @@ async function sendEmail() {
       }
       if (res.success) { resetForm(); await loadData() }
     } else {
-      if (!bulkTeamId.value && !bulkPlanId.value) return
+      if (!bulkTeamId.value && !bulkPlanId.value && !bulkGroupId.value) return
       const res = await api.sendBulkEmail({
         subject: form.value.subject,
         body: form.value.body,
         team_id: bulkTeamId.value || undefined,
         plan_id: bulkPlanId.value || undefined,
+        house_group_id: bulkGroupId.value || undefined,
       })
       result.value = {
         success: res.failed === 0,
@@ -180,6 +195,7 @@ function resetForm() {
   form.value = { recipient_email: '', subject: '', body: '' }
   bulkTeamId.value = null
   bulkPlanId.value = null
+  bulkGroupId.value = null
 }
 
 onMounted(loadData)

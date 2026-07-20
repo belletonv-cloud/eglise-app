@@ -32,6 +32,10 @@ import { eventsRoutes } from "./events.js";
 import { searchRoutes } from "./search.js";
 import { webhooksRoutes } from "./webhooks.js";
 import { autoScheduleRoutes } from "./autoSchedule.js";
+import { resourcesRoutes } from "./resources.js";
+import { memberRoutes } from "./member.js";
+import { participationRequestsRoutes } from "./participationRequests.js";
+import { eventParticipantsRoutes } from "./eventParticipants.js";
 
 // Combined arrays preserving original ordering
 const routes0 = [
@@ -71,6 +75,10 @@ const routes3 = [
   ...searchRoutes,
   ...webhooksRoutes,
   ...autoScheduleRoutes,
+  ...resourcesRoutes,
+  ...memberRoutes,
+  ...participationRequestsRoutes,
+  ...eventParticipantsRoutes,
 ];
 
 export { routes0, routes2, routes3 };

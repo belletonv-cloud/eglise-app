@@ -11,8 +11,8 @@ export const emailRoutes = [
     const body = await getBody(request);
     const beErr = validate({ subject: { required: true, type: 'string', maxLength: 200 }, body: { required: true, type: 'string', maxLength: 50000 } }, body)
     if (beErr) return validationError(beErr)
-    if (!body.team_id && !body.plan_id && !body.member_ids)
-      return badRequest("team_id, plan_id, or member_ids required");
+    if (!body.team_id && !body.plan_id && !body.member_ids && !body.house_group_id)
+      return badRequest("team_id, plan_id, house_group_id, or member_ids required");
 
     const apiKey = env.RESEND_API_KEY;
     const from = env.EMAIL_FROM || "no-reply@example.com";
@@ -29,6 +29,17 @@ export const emailRoutes = [
         `,
       )
         .bind(body.team_id)
+        .all();
+      recipients = rows.results;
+    } else if (body.house_group_id) {
+      const rows = await env.DB.prepare(
+        `
+          SELECT DISTINCT m.email, m.id as member_id FROM members m
+          JOIN group_members gm ON gm.member_id = m.id
+          WHERE gm.group_id = ? AND m.email IS NOT NULL AND m.email != ''
+        `,
+      )
+        .bind(body.house_group_id)
         .all();
       recipients = rows.results;
     } else if (body.plan_id) {

@@ -32,6 +32,8 @@ function checkRbacGuard(path, method) {
     { prefix: '/api/messages', perm: 'edit_members' },
     { prefix: '/api/member-exceptions', perm: 'manage_members' },
     { prefix: '/api/communication-preferences', perm: 'edit_members' },
+    { prefix: '/api/resources', perm: 'manage_resources' },
+    { prefix: '/api/participation-requests', perm: 'manage_members' },
   ]
   if (method === 'GET' || method === 'OPTIONS') return null
   for (const g of RBAC_GUARDS) {
@@ -81,6 +83,25 @@ describe('RBAC guard mapping', () => {
 
   it('requires edit_teams for PUT /api/teams/1', () => {
     expect(checkRbacGuard('/api/teams/1', 'PUT')).toBe('edit_teams')
+  })
+
+  it('requires manage_resources for POST /api/resources', () => {
+    expect(checkRbacGuard('/api/resources', 'POST')).toBe('manage_resources')
+    expect(checkRbacGuard('/api/resources/3', 'DELETE')).toBe('manage_resources')
+  })
+
+  it('requires manage_members for POST /api/participation-requests', () => {
+    expect(checkRbacGuard('/api/participation-requests', 'POST')).toBe('manage_members')
+    expect(checkRbacGuard('/api/participation-requests/9', 'PUT')).toBe('manage_members')
+  })
+
+  it('/api/member/* is intentionally unguarded (handler-level auth)', () => {
+    // /api/member/... ne matche PAS le préfixe /api/members (segment différent)
+    expect(checkRbacGuard('/api/member/me', 'GET')).toBeNull()
+    expect(checkRbacGuard('/api/member/resources/3/access', 'POST')).toBeNull()
+    expect(checkRbacGuard('/api/member/requests/1/respond', 'POST')).toBeNull()
+    expect(checkRbacGuard('/api/member/events/1/attendance', 'POST')).toBeNull()
+    expect(checkRbacGuard('/api/member/candidacies', 'POST')).toBeNull()
   })
 
   it('requires edit_members for POST /api/attendances', () => {
