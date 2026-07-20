@@ -30,6 +30,7 @@
           <thead class="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-600">
             <tr>
               <th class="text-left px-4 py-2 text-gray-600 dark:text-gray-400 font-medium">{{ $t('logs.date') }}</th>
+              <th class="text-left px-4 py-2 text-gray-600 dark:text-gray-400 font-medium">{{ $t('logs.actor') }}</th>
               <th class="text-left px-4 py-2 text-gray-600 dark:text-gray-400 font-medium">{{ $t('logs.method') }}</th>
               <th class="text-left px-4 py-2 text-gray-600 dark:text-gray-400 font-medium">{{ $t('logs.path') }}</th>
               <th class="text-left px-4 py-2 text-gray-600 dark:text-gray-400 font-medium">{{ $t('logs.status') }}</th>
@@ -40,6 +41,7 @@
           <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
             <tr v-for="log in logs" :key="log.id" class="hover:bg-gray-50 dark:hover:bg-gray-700/30">
               <td class="px-4 py-2 text-gray-600 dark:text-gray-400 text-xs">{{ formatDate(log.created_at) }}</td>
+              <td class="px-4 py-2 text-gray-700 dark:text-gray-300 text-xs">{{ log.actor_email || '—' }}</td>
               <td class="px-4 py-2">
                 <span class="px-2 py-0.5 rounded text-xs font-mono font-medium"
                   :class="log.method === 'GET' ? 'bg-green-100 text-green-700' : log.method === 'POST' ? 'bg-blue-100 text-blue-700' : log.method === 'PUT' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'">

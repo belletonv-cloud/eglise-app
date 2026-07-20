@@ -7,8 +7,9 @@ vi.mock('../../src/webhooks.js', () => ({
   triggerWebhooks: vi.fn(() => Promise.resolve()),
 }))
 
-import { hasPermission } from '../../src/auth.js'
+import { hasPermission, getMemberFromRequest } from '../../src/auth.js'
 const mockedHasPermission = vi.mocked(hasPermission)
+const mockedGetMemberFromRequest = vi.mocked(getMemberFromRequest)
 
 function createMockDb() {
   const first = vi.fn()
@@ -23,6 +24,7 @@ describe('plansRoutes', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockedHasPermission.mockResolvedValue(true)
+    mockedGetMemberFromRequest.mockResolvedValue({ id: 1, role: 'admin' })
   })
 
   describe('route metadata', () => {
@@ -107,6 +109,19 @@ describe('plansRoutes', () => {
       const body = await response.json()
       expect(body.totalCount).toBe(2)
     })
+
+    it('requires authentication (plan notes must not be readable anonymously)', async () => {
+      mockedGetMemberFromRequest.mockResolvedValueOnce(null)
+      const { DB } = createMockDb()
+      const route = plansRoutes.find(r => r.method === 'GET' && !r.names.length)!
+      const response = await route.handler(
+        new Request('http://localhost/api/plans'),
+        { DB },
+        {},
+        new URL('http://localhost/api/plans'),
+      )
+      expect(response.status).toBe(401)
+    })
   })
 
   describe('GET /api/plans/:id', () => {
@@ -147,6 +162,18 @@ describe('plansRoutes', () => {
         { id: '999' },
       )
       expect(response.status).toBe(404)
+    })
+
+    it('requires authentication (plan notes must not be readable anonymously)', async () => {
+      mockedGetMemberFromRequest.mockResolvedValueOnce(null)
+      const { DB } = createMockDb()
+      const route = plansRoutes.find(r => r.method === 'GET' && r.names.length === 1 && r.pattern.test('/api/plans/1'))!
+      const response = await route.handler(
+        new Request('http://localhost/api/plans/1'),
+        { DB },
+        { id: '1' },
+      )
+      expect(response.status).toBe(401)
     })
   })
 

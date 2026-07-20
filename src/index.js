@@ -1,6 +1,6 @@
 // Église App — Cloudflare Worker (API)
 import { CORS, json } from "./lib.js";
-import { requirePermission } from "./auth.js";
+import { requirePermission, getMemberFromRequest } from "./auth.js";
 import { rateLimit } from "./rate-limit.js";
 import { processWebhookRetries } from "./webhooks.js";
 import { selectUndigestedAccesses, formatDigestHtml, markDigested } from "./digest.js";
@@ -100,13 +100,21 @@ export default {
       if (guard) return guard;
     }
 
+    // Attribution d'acteur pour le log d'activité (member_id/actor_email) —
+    // seulement pour les mutations : les GET publics/à fort trafic (church-events,
+    // etc.) ne paient pas le coût de résolution d'un membre pour du logging.
+    const actor =
+      request.method !== "GET" && request.method !== "OPTIONS"
+        ? await getMemberFromRequest(request, env).catch(() => null)
+        : null;
+
     const startTime = Date.now();
     try {
       const response = await router2(request, env);
-      await logApiCall(request, env, response, Date.now() - startTime);
+      await logApiCall(request, env, response, Date.now() - startTime, null, actor);
       return response;
     } catch (e) {
-      await logApiCall(request, env, null, Date.now() - startTime, e);
+      await logApiCall(request, env, null, Date.now() - startTime, e, actor);
       console.error("Unhandled route error:", e);
       return json({ error: "Internal server error" }, 500);
     }

@@ -888,6 +888,7 @@ export default {
   },
   logs: {
     title: "Logs API",
+    actor: "Auteur",
     clean: "Nettoyer (garder 7j)",
     all_statuses: "Tous les statuts",
     client_errors: "4xx (Erreurs client)",

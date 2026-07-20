@@ -8,6 +8,8 @@ export const adminSchedulingRoutes = [
   // HOUSE GROUPS
   // ========================================
   route("GET", "/api/house-groups", async (request, env, params, url) => {
+    const caller = await getMemberFromRequest(request, env);
+    if (!caller) return json({ error: "Not authenticated" }, 401);
     const page = parseInt(url.searchParams.get("page") || "1", 10);
     const size = Math.min(parseInt(url.searchParams.get("size") || "25", 10), 100);
     const offset = (page - 1) * size;
@@ -36,6 +38,8 @@ export const adminSchedulingRoutes = [
   }),
 
   route("GET", "/api/house-groups/:id", async (request, env, params) => {
+    const caller = await getMemberFromRequest(request, env);
+    if (!caller) return json({ error: "Not authenticated" }, 401);
     const groupId = requireId({ id: params.id });
     if (!groupId) return badRequest("Invalid ID");
     const group = await env.DB.prepare("SELECT hg.*, m.first_name as leader_first, m.last_name as leader_last FROM house_groups hg LEFT JOIN members m ON m.id = hg.leader_id WHERE hg.id = ?").bind(groupId).first();

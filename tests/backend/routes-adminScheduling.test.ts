@@ -47,6 +47,19 @@ describe('adminSchedulingRoutes', () => {
       const body = await response.json()
       expect(body.data).toHaveLength(1)
     })
+
+    it('requires authentication (no anonymous access to house group roster)', async () => {
+      mockedGetMemberFromRequest.mockResolvedValueOnce(null)
+      const { DB } = createMockDb()
+      const route = adminSchedulingRoutes.find(r => r.method === 'GET' && r.pattern.test('/api/house-groups'))!
+      const response = await route.handler(
+        new Request('http://localhost/api/house-groups'),
+        { DB },
+        {},
+        new URL('http://localhost/api/house-groups'),
+      )
+      expect(response.status).toBe(401)
+    })
   })
 
   describe('POST /api/house-groups', () => {
@@ -109,6 +122,18 @@ describe('adminSchedulingRoutes', () => {
         { id: '999' },
       )
       expect(response.status).toBe(404)
+    })
+
+    it('requires authentication (no anonymous access to group member names)', async () => {
+      mockedGetMemberFromRequest.mockResolvedValueOnce(null)
+      const { DB } = createMockDb()
+      const route = adminSchedulingRoutes.find(r => r.method === 'GET' && r.pattern.test('/api/house-groups/1'))!
+      const response = await route.handler(
+        new Request('http://localhost/api/house-groups/1'),
+        { DB },
+        { id: '1' },
+      )
+      expect(response.status).toBe(401)
     })
   })
 

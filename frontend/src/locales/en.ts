@@ -993,6 +993,7 @@ export default {
 },
   logs: {
     title: "API Logs",
+    actor: "Actor",
     clean: "Clean (keep 7 days)",
     all_statuses: "All statuses",
     client_errors: "4xx (Client errors)",

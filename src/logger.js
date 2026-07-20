@@ -1,6 +1,6 @@
 // API request logging for Église App
 
-export async function logApiCall(request, env, response, duration, error) {
+export async function logApiCall(request, env, response, duration, error, actor) {
   try {
     const status = response ? response.status : 500
     const errMsg = error
@@ -9,7 +9,15 @@ export async function logApiCall(request, env, response, duration, error) {
         ? await response.clone().text().catch(() => '')
         : null)
     await env.DB.prepare(
-      'INSERT INTO api_logs (method, path, status, duration, error) VALUES (?, ?, ?, ?, ?)'
-    ).bind(request.method, new URL(request.url).pathname, status, duration, errMsg).run()
+      'INSERT INTO api_logs (method, path, status, duration, error, member_id, actor_email) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    ).bind(
+      request.method,
+      new URL(request.url).pathname,
+      status,
+      duration,
+      errMsg,
+      actor?.id || null,
+      actor?.email || null,
+    ).run()
   } catch (e) { console.error('api log insert failed', e) }
 }

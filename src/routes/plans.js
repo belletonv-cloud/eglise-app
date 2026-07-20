@@ -1,7 +1,7 @@
 // Plans & plan items route handlers
 import { json, badRequest, notFound, getBody, requireId, CORS } from "../lib.js";
 import { validate, validationError } from '../validate.js'
-import { hasPermission } from "../auth.js";
+import { hasPermission, getMemberFromRequest } from "../auth.js";
 import { route } from "../routes.js";
 import { triggerWebhooks } from "../webhooks.js";
 
@@ -10,6 +10,8 @@ export const plansRoutes = [
   // PLANS (Calendrier & Services)
   // ========================================
   route("GET", "/api/plans", async (request, env, params, url) => {
+    const caller = await getMemberFromRequest(request, env);
+    if (!caller) return json({ error: "Not authenticated" }, 401);
     const month = url.searchParams.get("month");
     const year = url.searchParams.get("year");
     const page = parseInt(url.searchParams.get("page") || "1", 10);
@@ -57,6 +59,8 @@ export const plansRoutes = [
   }),
 
   route("GET", "/api/plans/:id", async (request, env, params) => {
+    const caller = await getMemberFromRequest(request, env);
+    if (!caller) return json({ error: "Not authenticated" }, 401);
     const id = requireId(params);
     if (!id) return badRequest("ID invalide");
     const plan = await env.DB.prepare(

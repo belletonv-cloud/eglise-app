@@ -9,6 +9,8 @@ export const teamsRoutes = [
   // TEAMS
   // ========================================
   route("GET", "/api/teams", async (request, env, params, url) => {
+    const caller = await getMemberFromRequest(request, env);
+    if (!caller) return json({ error: "Not authenticated" }, 401);
     const page = parseInt(url.searchParams.get("page") || "1", 10);
     const size = Math.min(
       parseInt(url.searchParams.get("size") || "25", 10),
@@ -53,12 +55,17 @@ export const teamsRoutes = [
   }),
 
   route("GET", "/api/teams/:id", async (request, env, params) => {
+    const caller = await getMemberFromRequest(request, env);
+    if (!caller) return json({ error: "Not authenticated" }, 401);
     const id = requireId(params);
     if (!id) return badRequest("ID invalide");
     const team = await env.DB.prepare("SELECT * FROM teams WHERE id = ?")
       .bind(id)
       .first();
     if (!team) return notFound();
+    const isAdmin =
+      caller.role === "admin" ||
+      (await hasPermission(request, env, "edit_members"));
     const members = await env.DB.prepare(
       `
       SELECT m.*, tm.position FROM members m
@@ -68,7 +75,14 @@ export const teamsRoutes = [
     )
       .bind(id)
       .all();
-    return json({ ...team, members: members.results });
+    const safeMembers = members.results.map((m) => {
+      if (!isAdmin) {
+        const { email, phone, birth_date, baptism_date, notes, pco_id, pco_updated_at, pco_deleted_at, consent_data_sharing, consent_photo, consent_communication, data_origin, gdpr_data_exported_at, gdpr_erased_at, ...safe } = m;
+        return safe;
+      }
+      return m;
+    });
+    return json({ ...team, members: safeMembers });
   }),
 
   route("PUT", "/api/teams/:id", async (request, env, params) => {

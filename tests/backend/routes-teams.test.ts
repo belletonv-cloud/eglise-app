@@ -2,8 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { teamsRoutes } from '../../src/routes/teams.js'
 
 vi.mock('../../src/auth.js')
-import { hasPermission } from '../../src/auth.js'
+import { hasPermission, getMemberFromRequest } from '../../src/auth.js'
 const mockedHasPermission = vi.mocked(hasPermission)
+const mockedGetMemberFromRequest = vi.mocked(getMemberFromRequest)
 
 function createMockDb() {
   const first = vi.fn()
@@ -18,6 +19,7 @@ describe('teamsRoutes', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockedHasPermission.mockResolvedValue(true)
+    mockedGetMemberFromRequest.mockResolvedValue({ id: 1, role: 'admin' })
   })
 
   describe('route metadata', () => {
@@ -97,6 +99,19 @@ describe('teamsRoutes', () => {
       )
       const bindCall = DB.prepare.mock.results[1].value.bind.mock.calls[0]
       expect(bindCall[0]).toBe(100)
+    })
+
+    it('requires authentication (no anonymous access to team roster)', async () => {
+      mockedGetMemberFromRequest.mockResolvedValueOnce(null)
+      const { DB } = createMockDb()
+      const route = teamsRoutes.find(r => r.method === 'GET' && r.pattern.test('/api/teams'))!
+      const response = await route.handler(
+        new Request('http://localhost/api/teams'),
+        { DB },
+        {},
+        new URL('http://localhost/api/teams'),
+      )
+      expect(response.status).toBe(401)
     })
   })
 
