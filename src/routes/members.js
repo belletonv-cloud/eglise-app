@@ -185,7 +185,16 @@ export const membersRoutes = [
     )
       .bind(id)
       .all();
-    const result = { ...member, teams: teams.results };
+    const groups = await env.DB.prepare(
+      `
+      SELECT hg.id, hg.name, gm.role FROM house_groups hg
+      JOIN group_members gm ON gm.group_id = hg.id
+      WHERE gm.member_id = ? ORDER BY hg.name ASC
+    `,
+    )
+      .bind(id)
+      .all();
+    const result = { ...member, teams: teams.results, house_groups: groups.results };
     // Strip sensitive fields for non-admins viewing other members' profiles
     const isAdmin =
       caller.role === "admin" ||
@@ -199,6 +208,35 @@ export const membersRoutes = [
       delete result.pco_deleted_at;
     }
     return json(result);
+  }),
+
+  // Historique des interactions d'un membre : emails reçus + services planifiés.
+  // Réservé admin/edit_members (données sensibles) ; un membre peut voir le sien.
+  route("GET", "/api/members/:id/history", async (request, env, params) => {
+    const caller = await getMemberFromRequest(request, env);
+    if (!caller) return json({ error: "Not authenticated" }, 401);
+    const id = requireId(params);
+    if (!id) return badRequest("ID invalide");
+    const isAdmin =
+      caller.role === "admin" ||
+      (await hasPermission(request, env, "edit_members"));
+    if (!isAdmin && caller.id !== id) return json({ error: "Forbidden" }, 403);
+    const emails = await env.DB.prepare(
+      `SELECT id, subject, status, sent_at FROM email_logs
+       WHERE recipient_member_id = ? ORDER BY sent_at DESC LIMIT 50`,
+    )
+      .bind(id)
+      .all();
+    const services = await env.DB.prepare(
+      `SELECT sp.id, sp.position, sp.status, p.date, p.time, p.theme, t.name AS team_name
+       FROM scheduled_people sp
+       JOIN plans p ON p.id = sp.plan_id
+       LEFT JOIN teams t ON t.id = sp.team_id
+       WHERE sp.member_id = ? ORDER BY p.date DESC LIMIT 50`,
+    )
+      .bind(id)
+      .all();
+    return json({ emails: emails.results, services: services.results });
   }),
 
   route("PUT", "/api/members/:id", async (request, env, params) => {

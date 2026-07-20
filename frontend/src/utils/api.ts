@@ -175,6 +175,7 @@ const API_ROUTES: Record<
   // Members
   getMembers: { path: "/api/members", method: "GET", isList: true },
   getMember: { path: "/api/members", method: "GET", hasId: true },
+  getMemberHistory: { path: "/api/members/{id}/history", method: "GET", hasId: true },
   createMember: { path: "/api/members", method: "POST", hasBody: true },
   updateMember: {
     path: "/api/members/{id}",
@@ -1310,6 +1311,7 @@ interface ApiClient {
   // Members
   getMembers(params?: Record<string, any>): Promise<any>;
   getMember(id: number, params?: Record<string, any>): Promise<any>;
+  getMemberHistory(id: number): Promise<any>;
   createMember(data: any): Promise<any>;
   updateMember(id: number, data: any): Promise<any>;
   deleteMember(id: number): Promise<any>;

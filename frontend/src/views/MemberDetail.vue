@@ -42,6 +42,42 @@
       </ul>
     </div>
 
+    <div class="card" v-if="member.house_groups && member.house_groups.length > 0">
+      <h3>{{ $t('memberDetail.groups_title') }}</h3>
+      <ul>
+        <li v-for="g in (member.house_groups as MemberGroup[])" :key="g.id">
+          <router-link :to="`/house-groups/${g.id}`">{{ g.name }}</router-link>
+          <span v-if="g.role && g.role !== 'member'" class="position">— {{ g.role }}</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>{{ $t('memberDetail.history_title') }}</h3>
+      <p v-if="historyLoading" class="muted">{{ $t('memberDetail.loading') }}</p>
+      <template v-else>
+        <h4 class="history-sub">📧 {{ $t('memberDetail.history_emails') }}</h4>
+        <ul v-if="history.emails.length" class="history-list">
+          <li v-for="e in history.emails" :key="'e' + e.id">
+            <span class="history-date">{{ shortDate(e.sent_at) }}</span>
+            <span>{{ e.subject }}</span>
+            <span class="badge" :class="e.status === 'sent' ? 'member' : 'inactive'">{{ e.status }}</span>
+          </li>
+        </ul>
+        <p v-else class="muted">{{ $t('memberDetail.history_empty') }}</p>
+
+        <h4 class="history-sub">📅 {{ $t('memberDetail.history_services') }}</h4>
+        <ul v-if="history.services.length" class="history-list">
+          <li v-for="s in history.services" :key="'s' + s.id">
+            <span class="history-date">{{ shortDate(s.date) }}</span>
+            <span>{{ s.theme || s.team_name || '—' }}<span v-if="s.position" class="position"> · {{ s.position }}</span></span>
+            <span class="badge" :class="s.status === 'confirmed' ? 'member' : s.status === 'declined' ? 'inactive' : 'guest'">{{ s.status }}</span>
+          </li>
+        </ul>
+        <p v-else class="muted">{{ $t('memberDetail.history_empty') }}</p>
+      </template>
+    </div>
+
     <div class="card">
       <h3>{{ $t('memberDetail.join_ministry_title') }}</h3>
       <div class="flex gap-2 items-center">
@@ -75,6 +111,11 @@ import { useTeams } from '../composables/useTeams'
 import { api } from '../utils/api'
 import type { Member, Team } from '../utils/types'
 type MemberTeam = Team & { position?: string }
+type MemberGroup = { id: number; name: string; role?: string }
+interface MemberHistory {
+  emails: { id: number; subject: string; status: string; sent_at: string }[]
+  services: { id: number; position?: string; status: string; date: string; theme?: string; team_name?: string }[]
+}
 import NotificationPrefs from '../components/NotificationPrefs.vue'
 import VolunteerPreferences from '../components/VolunteerPreferences.vue'
 import { useToast } from '../stores/toast'
@@ -90,6 +131,29 @@ const form = ref<Partial<Member>>({})
 const { teams, loadTeams } = useTeams()
 const joinTeamId = ref<number | null>(null)
 const joinPosition = ref('')
+const history = ref<MemberHistory>({ emails: [], services: [] })
+const historyLoading = ref(true)
+
+const shortDate = (d: string) => {
+  if (!d) return ''
+  try {
+    return new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+  } catch {
+    return d
+  }
+}
+
+async function loadHistory(id: number) {
+  historyLoading.value = true
+  try {
+    const h = await api.getMemberHistory(id)
+    history.value = { emails: h?.emails || [], services: h?.services || [] }
+  } catch {
+    history.value = { emails: [], services: [] }
+  } finally {
+    historyLoading.value = false
+  }
+}
 
 const typeLabel = (tl: string) => {
   const key = `memberDetail.types.${tl}`
@@ -104,6 +168,7 @@ async function load() {
     if (isNaN(id)) throw new Error(t('app.invalid_id'))
     member.value = await api.getMember(id)
     await loadTeams()
+    loadHistory(id)
     form.value = { ...member.value }
   } catch (e: any) {
     error.value = e.message
@@ -183,4 +248,10 @@ h1 { margin: 10px 0 20px; color: #2c3e50; }
 .badge.inactive { background: #f8d7da; color: #721c24; }
 .edit-btn, .save-btn { margin-top: 10px; padding: 8px 16px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; }
 .loading, .error { padding: 20px; text-align: center; }
+.muted { color: #7f8c8d; font-size: 0.9em; }
+.history-sub { margin: 14px 0 6px; font-size: 0.9em; color: #34495e; }
+.history-list { list-style: none; padding: 0; margin: 0; }
+.history-list li { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid #ecf0f1; font-size: 0.9em; }
+.history-date { color: #95a5a6; min-width: 100px; font-variant-numeric: tabular-nums; }
+.position { color: #7f8c8d; }
 </style>

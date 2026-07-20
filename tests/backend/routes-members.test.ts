@@ -30,9 +30,9 @@ describe('membersRoutes', () => {
   })
 
   describe('route metadata', () => {
-    it('exports an array with 8 routes', () => {
+    it('exports an array with 9 routes', () => {
       expect(Array.isArray(membersRoutes)).toBe(true)
-      expect(membersRoutes).toHaveLength(8)
+      expect(membersRoutes).toHaveLength(9)
     })
 
     it('each route has method, pattern, names, and handler', () => {
@@ -150,7 +150,8 @@ describe('membersRoutes', () => {
     it('returns member by id with teams', async () => {
       const { DB, first, all } = createMockDb()
       first.mockResolvedValueOnce({ id: 1, first_name: 'Jane', last_name: 'Doe' })
-      all.mockResolvedValueOnce({ results: [{ id: 5, name: 'Worship', position: 'Lead' }] })
+      all.mockResolvedValueOnce({ results: [{ id: 5, name: 'Worship', position: 'Lead' }] }) // teams
+      all.mockResolvedValueOnce({ results: [] }) // house_groups
       const route = membersRoutes.find(r => r.method === 'GET' && r.names.length === 1)!
       const response = await route.handler(
         new Request('http://localhost/api/members/1'),
@@ -194,7 +195,8 @@ describe('membersRoutes', () => {
       mockedHasPermission.mockResolvedValue(false)
       const { DB, first, all } = createMockDb()
       first.mockResolvedValueOnce({ id: 1, first_name: 'Jane', last_name: 'Doe', birth_date: '1990-01-01', notes: 'private' })
-      all.mockResolvedValueOnce({ results: [] })
+      all.mockResolvedValueOnce({ results: [] }) // teams
+      all.mockResolvedValueOnce({ results: [] }) // house_groups
       const route = membersRoutes.find(r => r.method === 'GET' && r.names.length === 1)!
       const response = await route.handler(
         new Request('http://localhost/api/members/1'),
@@ -205,6 +207,39 @@ describe('membersRoutes', () => {
       expect(body.birth_date).toBeUndefined()
       expect(body.notes).toBeUndefined()
       expect(body.first_name).toBe('Jane')
+    })
+  })
+
+  describe('GET /api/members/:id/history', () => {
+    const historyRoute = () =>
+      membersRoutes.find(r => r.method === 'GET' && r.pattern.test('/api/members/1/history'))!
+
+    it('returns emails and services for admin', async () => {
+      const { DB, all } = createMockDb()
+      all.mockResolvedValueOnce({ results: [{ id: 1, subject: 'Bienvenue', status: 'sent', sent_at: '2026-07-01' }] }) // emails
+      all.mockResolvedValueOnce({ results: [{ id: 2, position: 'Chant', status: 'confirmed', date: '2026-07-05', theme: 'Grâce' }] }) // services
+      const response = await historyRoute().handler(
+        new Request('http://localhost/api/members/1/history'),
+        { DB },
+        { id: '1' },
+      )
+      expect(response.status).toBe(200)
+      const body = await response.json()
+      expect(body.emails).toHaveLength(1)
+      expect(body.emails[0].subject).toBe('Bienvenue')
+      expect(body.services[0].status).toBe('confirmed')
+    })
+
+    it('forbids a non-admin from viewing another member history', async () => {
+      mockedGetMemberFromRequest.mockResolvedValue({ id: 2, role: 'member' })
+      mockedHasPermission.mockResolvedValue(false)
+      const { DB } = createMockDb()
+      const response = await historyRoute().handler(
+        new Request('http://localhost/api/members/1/history'),
+        { DB },
+        { id: '1' },
+      )
+      expect(response.status).toBe(403)
     })
   })
 

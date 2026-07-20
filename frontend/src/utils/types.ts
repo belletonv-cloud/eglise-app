@@ -37,6 +37,7 @@ export interface Member {
   baptism_date?: string;
   notes?: string;
   teams?: Team[];
+  house_groups?: { id: number; name: string; role?: string }[];
   last_scheduled_plan?: string;
   created_at?: string;
   updated_at?: string;
