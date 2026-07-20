@@ -2,6 +2,29 @@
 
 Objectif : tester **toute la solution** (admin, builder, membres, emails, réservations) sur des URLs dédiées, **sans jamais impacter la production ni les pages vitrines**. Deux dépôts, branche `recette-refonte` dans chacun.
 
+## ✅ Recette eglise-app — EN LIGNE (provisionnée le 20/07/2026)
+
+- **Worker API** : https://eglise-app-recette.belletonv.workers.dev — D1 `eglise-db-recette` (id `4a6e7190-eee0-4608-bb80-aaf641a0ee0e`), seedée (15 membres, 3 équipes, 2 groupes, 4 services), **sans cron**.
+- **SPA admin** : https://eglise-app-recette.pages.dev — ajoute `?demo=1` pour explorer en persona admin (mode démo, sans Firebase). Pointe sur le Worker recette (`VITE_API_BASE`).
+- Vérifié : la SPA affiche les données du seed recette, pas celles de la prod.
+
+## ⏳ Recette eglise-cieux-ouverts (site + builder) — À FAIRE PAR VICTOR
+
+Bloqué sur la création du projet Firebase recette (seul Victor peut le faire) :
+1. Créer le projet Firebase `eglise-cieux-ouverts-recette` (console Firebase) + un service account (clé privée JSON).
+2. Me transmettre / configurer les variables recette (voir §3 ci-dessous) — je lance alors le build + `wrangler pages deploy --project-name=eglise-cieux-ouverts-recette`.
+
+## (Optionnel) Secrets du Worker recette
+
+Le Worker recette tourne sans secret (mode démo via `x-demo-email`). Pour tester l'auth Firebase réelle et l'envoi d'emails **sandbox** :
+```bash
+cd /Users/vic/Projects/eglise-app
+volta run --node 22.23.1 -- npx wrangler secret put FIREBASE_PROJECT_ID --env recette   # eglise-cieux-ouverts-recette
+volta run --node 22.23.1 -- npx wrangler secret put RESEND_API_KEY --env recette          # clé sandbox
+volta run --node 22.23.1 -- npx wrangler secret put EMAIL_FROM --env recette              # recette@example.test
+volta run --node 22.23.1 -- npx wrangler secret put ADMIN_EMAIL --env recette             # ton email de test
+```
+
 ## Principe d'isolation
 
 | Composant | Prod | Recette |

@@ -27,10 +27,15 @@ name = "eglise-app-recette"
 [[env.recette.d1_databases]]
 binding = "DB"
 database_name = "eglise-db-recette"
-database_id = "REPLACE_AFTER_D1_CREATE"
+database_id = "4a6e7190-eee0-4608-bb80-aaf641a0ee0e"
 
 [env.recette.vars]
 ENVIRONMENT = "recette"
+
+# Pas de cron en recette : neutralise le trigger hérité du top-level (sinon le
+# digest/rappels quotidiens tourneraient aussi sur la recette).
+[env.recette.triggers]
+crons = []
 
 [env.recette.observability.logs]
 enabled = true
