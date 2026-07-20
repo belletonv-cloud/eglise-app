@@ -2,11 +2,9 @@
     <div>
         <div class="mb-6 flex items-center justify-between">
             <div>
-                <h2 class="text-2xl font-bold text-gray-800 dark:text-gray-100">People</h2>
+                <h2 class="text-2xl font-bold text-gray-800 dark:text-gray-100">{{ $t("members.heading") }}</h2>
                 <div class="mt-1 flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
-                    <span class="rounded-full bg-blue-50 dark:bg-blue-900/20 px-2 py-0.5 text-blue-700 dark:text-blue-300">Teams</span>
-                    <span class="rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5">Add text filter</span>
-                    <span class="font-medium text-gray-700 dark:text-gray-300">{{ displayMembers.length }} people</span>
+                    <span class="font-medium text-gray-700 dark:text-gray-300">{{ $t("members.people_count", { count: displayMembers.length }) }}</span>
                 </div>
             </div>
             <button
@@ -37,7 +35,7 @@
             <aside class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 shadow-sm">
                 <div class="space-y-5 text-sm">
                     <section>
-                        <h3 class="mb-2 font-semibold text-gray-700 dark:text-gray-300">Teams</h3>
+                        <h3 class="mb-2 font-semibold text-gray-700 dark:text-gray-300">{{ $t("members.f_teams") }}</h3>
                         <div class="space-y-2">
                             <label
                                 v-for="team in teams"
@@ -56,7 +54,7 @@
                         </div>
                     </section>
                     <section>
-                        <h3 class="mb-2 font-semibold text-gray-700 dark:text-gray-300">Tags</h3>
+                        <h3 class="mb-2 font-semibold text-gray-700 dark:text-gray-300">{{ $t("members.f_tags") }}</h3>
                         <div class="flex flex-wrap gap-2">
                             <button
                                 v-for="tag in availableTags"
@@ -71,16 +69,16 @@
                         </div>
                     </section>
                     <section>
-                        <h3 class="mb-2 font-semibold text-gray-700 dark:text-gray-300">Dates</h3>
+                        <h3 class="mb-2 font-semibold text-gray-700 dark:text-gray-300">{{ $t("members.f_dates") }}</h3>
                         <div class="space-y-2">
-                            <label class="flex items-center gap-2 dark:text-gray-200"><input v-model="dateFilter" type="radio" value="all" /> All</label>
-                            <label class="flex items-center gap-2 dark:text-gray-200"><input v-model="dateFilter" type="radio" value="recent" /> Last 90 days</label>
-                            <label class="flex items-center gap-2 dark:text-gray-200"><input v-model="dateFilter" type="radio" value="year" /> This year</label>
-                            <label class="flex items-center gap-2 dark:text-gray-200"><input v-model="dateFilter" type="radio" value="stale" /> Older</label>
+                            <label class="flex items-center gap-2 dark:text-gray-200"><input v-model="dateFilter" type="radio" value="all" /> {{ $t("members.date_all") }}</label>
+                            <label class="flex items-center gap-2 dark:text-gray-200"><input v-model="dateFilter" type="radio" value="recent" /> {{ $t("members.date_recent") }}</label>
+                            <label class="flex items-center gap-2 dark:text-gray-200"><input v-model="dateFilter" type="radio" value="year" /> {{ $t("members.date_year") }}</label>
+                            <label class="flex items-center gap-2 dark:text-gray-200"><input v-model="dateFilter" type="radio" value="stale" /> {{ $t("members.date_stale") }}</label>
                         </div>
                     </section>
                     <section>
-                        <h3 class="mb-2 font-semibold text-gray-700 dark:text-gray-300">Permissions</h3>
+                        <h3 class="mb-2 font-semibold text-gray-700 dark:text-gray-300">{{ $t("members.f_permissions") }}</h3>
                         <div class="space-y-2">
                             <label v-for="perm in permissionFilters" :key="perm" class="flex items-center gap-2 dark:text-gray-300">
                                 <input
@@ -97,14 +95,11 @@
 
             <div class="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm">
                 <div class="border-b border-gray-200 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-900/80 p-4">
-                    <div class="relative max-w-xl">
-                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">🔎</span>
-                        <input
+                    <div class="max-w-xl">
+                        <UiSearchInput
                             v-model="searchQuery"
                             data-testid="people-search"
-                            type="search"
                             :placeholder="$t('members.search_placeholder')"
-                            class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 py-2 pl-10 pr-3 text-sm text-gray-800 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:border-blue-300 dark:focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/30"
                         />
                     </div>
                 </div>
@@ -300,6 +295,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
+import UiSearchInput from "../components/ui/UiSearchInput.vue";
 import { getMembers } from "../api/members";
 import { useTeams } from "../composables/useTeams";
 import { api } from "../utils/api";

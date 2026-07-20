@@ -123,6 +123,8 @@ test.describe('Members — Gestion des membres', () => {
 
     await expect(page.getByText('Louange/Adoration').first()).toBeVisible({ timeout: 10000 })
     await expect(page.getByText('Audio').first()).toBeVisible()
-    await expect(page.getByText('Teams').first()).toBeVisible()
+    // En-tête du filtre équipes (i18n fr par défaut = « Équipes », plus de chaîne
+    // anglaise en dur depuis la refonte i18n du module Membres)
+    await expect(page.getByRole('heading', { name: 'Équipes' }).first()).toBeVisible()
   })
 })
