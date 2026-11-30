@@ -89,6 +89,22 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { headers: CORS });
     }
+    // Lecture publique de l'agenda (site vitrine, sans jeton) : servie depuis le
+    // cache de bordure 60 s pour ne pas relire D1 à chaque page vue. Le quota
+    // quotidien de lectures D1 (offre gratuite) était épuisé par ces appels.
+    const url0 = new URL(request.url);
+    const cachable =
+      request.method === "GET" &&
+      url0.pathname === "/api/church-events" &&
+      !request.headers.get("Authorization") &&
+      typeof caches !== "undefined" &&
+      caches.default;
+    if (cachable) {
+      try {
+        const hit = await caches.default.match(new Request(url0.toString()));
+        if (hit) return hit;
+      } catch {}
+    }
     if (await rateLimit(request, env)) {
       return new Response("Too Many Requests", { status: 429, headers: CORS });
     }
@@ -104,6 +120,14 @@ export default {
     try {
       const response = await router2(request, env);
       await logApiCall(request, env, response, Date.now() - startTime);
+      if (cachable && response.status === 200) {
+        const copie = new Response(response.body, response);
+        copie.headers.set("Cache-Control", "public, max-age=60");
+        try {
+          await caches.default.put(new Request(url0.toString()), copie.clone());
+        } catch {}
+        return copie;
+      }
       return response;
     } catch (e) {
       await logApiCall(request, env, null, Date.now() - startTime, e);

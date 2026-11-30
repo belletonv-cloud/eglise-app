@@ -70,13 +70,6 @@ export const eventsRoutes = [
       binds.push(toDate);
     }
     if (conditions.length > 0) where = "WHERE " + conditions.join(" AND ");
-    // Count total
-    const countRes = await env.DB.prepare(
-      `SELECT COUNT(*) as count FROM church_events ce ${where}`,
-    )
-      .bind(...binds)
-      .first();
-    const totalCount = countRes?.count || 0;
     // Paginated fetch
     let query = `SELECT ce.*,
       (SELECT COUNT(*) FROM church_event_exceptions cee WHERE cee.event_id = ce.id) as exception_count
