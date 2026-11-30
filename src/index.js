@@ -105,7 +105,12 @@ export default {
         if (hit) return hit;
       } catch {}
     }
-    if (await rateLimit(request, env)) {
+    // Les lectures anonymes (GET sans jeton) ne passent pas par la limitation
+    // de débit : elle lit et écrit D1 à chaque requête, ce qui épuisait le quota
+    // quotidien de lectures. Les écritures et les accès authentifiés restent limités.
+    const lectureAnonyme =
+      request.method === "GET" && !request.headers.get("Authorization");
+    if (!lectureAnonyme && (await rateLimit(request, env))) {
       return new Response("Too Many Requests", { status: 429, headers: CORS });
     }
 
