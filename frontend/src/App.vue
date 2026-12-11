@@ -351,6 +351,7 @@
                         <span>📊</span> {{ $t("menu.dashboard") }}
                     </router-link>
                     <router-link
+                        v-if="shown('/checkin')"
                         to="/checkin"
                         class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                         active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -358,6 +359,7 @@
                         <span>✅</span> {{ $t("menu.checkin") }}
                     </router-link>
                     <router-link
+                        v-if="shown('/historique')"
                         to="/historique"
                         class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                         active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -366,7 +368,7 @@
                     </router-link>
 
                     <!-- Planning (collapsible) -->
-                    <div class="pt-2 pb-1">
+                    <div v-if="sectionShown('planning')" class="pt-2 pb-1">
                         <div
                             @click="toggleSection('planning')"
                             class="flex items-center justify-between px-3 cursor-pointer select-none"
@@ -387,6 +389,7 @@
                     </div>
                     <template v-if="expandedSections.planning">
                         <router-link
+                            v-if="shown('/calendar')"
                             to="/calendar"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -394,6 +397,7 @@
                             <span>📅</span> {{ $t("menu.calendar") }}
                         </router-link>
                         <router-link
+                            v-if="shown('/plans')"
                             to="/plans"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -401,7 +405,7 @@
                             <span>📋</span> {{ $t("menu.services") }}
                         </router-link>
                         <router-link
-                            v-if="canSeePlanTemplates"
+                            v-if="canSeePlanTemplates && shown('/plan-templates')"
                             to="/plan-templates"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -411,7 +415,7 @@
                     </template>
 
                     <!-- People (collapsible) -->
-                    <div class="pt-2 pb-1">
+                    <div v-if="sectionShown('people')" class="pt-2 pb-1">
                         <div
                             @click="toggleSection('people')"
                             class="flex items-center justify-between px-3 cursor-pointer select-none"
@@ -432,6 +436,7 @@
                     </div>
                     <template v-if="expandedSections.people">
                         <router-link
+                            v-if="shown('/members')"
                             to="/members"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -439,6 +444,7 @@
                             <span>👥</span> {{ $t("menu.members") }}
                         </router-link>
                         <router-link
+                            v-if="shown('/teams')"
                             to="/teams"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -446,6 +452,7 @@
                             <span>🎪</span> {{ $t("menu.teams") }}
                         </router-link>
                         <router-link
+                            v-if="shown('/annuaire')"
                             to="/annuaire"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -453,6 +460,7 @@
                             <span>📖</span> {{ $t("menu.directory") }}
                         </router-link>
                         <router-link
+                            v-if="shown('/house-groups')"
                             to="/house-groups"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -462,7 +470,7 @@
                     </template>
 
                     <!-- Formation (collapsible) -->
-                    <div class="pt-2 pb-1">
+                    <div v-if="sectionShown('formation')" class="pt-2 pb-1">
                         <div
                             @click="toggleSection('formation')"
                             class="flex items-center justify-between px-3 cursor-pointer select-none"
@@ -483,6 +491,7 @@
                     </div>
                     <template v-if="expandedSections.formation">
                         <router-link
+                            v-if="shown('/formation')"
                             to="/formation"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -490,7 +499,7 @@
                             <span>🎓</span> {{ $t("menu.my_courses") }}
                         </router-link>
                         <router-link
-                            v-if="canManageCourses"
+                            v-if="canManageCourses && shown('/formation/gestion')"
                             to="/formation/gestion"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -500,7 +509,7 @@
                     </template>
 
                     <!-- Music (collapsible) -->
-                    <div class="pt-2 pb-1">
+                    <div v-if="sectionShown('music')" class="pt-2 pb-1">
                         <div
                             @click="toggleSection('music')"
                             class="flex items-center justify-between px-3 cursor-pointer select-none"
@@ -521,6 +530,7 @@
                     </div>
                     <template v-if="expandedSections.music">
                         <router-link
+                            v-if="shown('/songs')"
                             to="/songs"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -528,6 +538,7 @@
                             <span>🎵</span> {{ $t("menu.songs") }}
                         </router-link>
                         <router-link
+                            v-if="shown('/music-stand')"
                             to="/music-stand"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -537,7 +548,7 @@
                     </template>
 
                     <!-- Communication (collapsible) -->
-                    <div class="pt-2 pb-1">
+                    <div v-if="sectionShown('communication')" class="pt-2 pb-1">
                         <div
                             @click="toggleSection('communication')"
                             class="flex items-center justify-between px-3 cursor-pointer select-none"
@@ -558,6 +569,7 @@
                     </div>
                     <template v-if="expandedSections.communication">
                         <router-link
+                            v-if="shown('/annonces')"
                             to="/annonces"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -565,6 +577,7 @@
                             <span>📢</span> {{ $t("menu.announcements") }}
                         </router-link>
                         <router-link
+                            v-if="shown('/email')"
                             to="/email"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -572,6 +585,7 @@
                             <span>📧</span> {{ $t("menu.emails") }}
                         </router-link>
                         <router-link
+                            v-if="shown('/sondages')"
                             to="/sondages"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -579,6 +593,7 @@
                             <span>📊</span> {{ $t("menu.polls") }}
                         </router-link>
                         <router-link
+                            v-if="shown('/resources')"
                             to="/resources"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -586,6 +601,7 @@
                             <span>📚</span> {{ $t("menu.resources") }}
                         </router-link>
                         <router-link
+                            v-if="shown('/requests')"
                             to="/requests"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -593,6 +609,7 @@
                             <span>🙋</span> {{ $t("menu.requests") }}
                         </router-link>
                         <router-link
+                            v-if="shown('/youtube')"
                             to="/youtube"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -600,6 +617,7 @@
                             <span>▶️</span> {{ $t("menu.youtube") }}
                         </router-link>
                         <router-link
+                            v-if="shown('/events')"
                             to="/events"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
                             active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
@@ -637,6 +655,14 @@
                                 active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
                             >
                                 <span>⚙️</span> {{ $t("menu.admin") }}
+                            </router-link>
+                            <router-link
+                                v-if="localIsAdmin"
+                                to="/admin/pages"
+                                class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
+                                active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
+                            >
+                                <span>👁️</span> {{ $t("menu.pages") }}
                             </router-link>
                             <router-link
                                 v-if="canManageMembersMenu"
@@ -806,6 +832,8 @@ import {
     loading as memberLoading,
 } from "./stores/member";
 import { hasRolePermission, roleHasAnyPermission } from "./utils/rbac";
+import { canSeePage, PAGE_SECTIONS, type PageSection } from "./utils/pages";
+import { loadPageSettings, pageSettings } from "./stores/pages";
 
 import Toasts from "./components/Toasts.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
@@ -850,6 +878,11 @@ const canEditContentMenu = computed(
 const canManageCourses = computed(() =>
     hasRolePermission(userRole.value, "manage_courses"),
 );
+
+// Pages que l'administrateur a réservées à d'autres (écran « Pages visibles »).
+const shown = (path: string) => canSeePage(path, userRole.value, pageSettings.value);
+const sectionShown = (section: PageSection) => PAGE_SECTIONS[section].some((p) => shown(p.path));
+
 
 const canSeePlanTemplates = computed(
     () => localIsAdmin.value || hasRolePermission(userRole.value, "schedule"),
@@ -992,6 +1025,18 @@ onMounted(async () => {
 
 const router = useRouter();
 const { t } = useI18n();
+
+// Une page masquée ouverte par un lien ou un favori renvoie à l'accueil. Le
+// rôle doit être connu : avant, rien n'est décidé.
+watch(
+    [() => route.path, userRole, pageSettings],
+    () => {
+        if (!member.value || shown(route.path)) return;
+        showToast(t("adminPages.unavailable"), "error");
+        router.replace("/");
+    },
+);
+watch(isAuthenticated, (ok) => ok && loadPageSettings(), { immediate: true });
 
 const customHelpSteps = ref<any[] | null>(null);
 const customHelpText = ref("");

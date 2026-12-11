@@ -38,6 +38,7 @@ import { coursesRoutes } from "./courses.js";
 import { memberCoursesRoutes } from "./memberCourses.js";
 import { participationRequestsRoutes } from "./participationRequests.js";
 import { eventParticipantsRoutes } from "./eventParticipants.js";
+import { pageVisibilityRoutes } from "./pageVisibility.js";
 
 // Combined arrays preserving original ordering
 const routes0 = [
@@ -83,6 +84,7 @@ const routes3 = [
   ...memberCoursesRoutes,
   ...participationRequestsRoutes,
   ...eventParticipantsRoutes,
+  ...pageVisibilityRoutes,
 ];
 
 export { routes0, routes2, routes3 };

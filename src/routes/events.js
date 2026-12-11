@@ -1,5 +1,5 @@
 import { route } from "../routes.js";
-import { json, getBody, badRequest, requireId, notFound } from "../lib.js";
+import { json, getBody, badRequest, requireId, notFound, toId } from "../lib.js";
 import { validate, validationError } from '../validate.js'
 
 // ========================================
@@ -275,8 +275,8 @@ export const eventsRoutes = [
     "/api/church-events/:id/exceptions/:eid",
     async (request, env, params) => {
       const id = requireId(params);
-      const eid = parseInt(params.eid, 10);
-      if (!id || isNaN(eid)) return badRequest("ID invalide");
+      const eid = toId(params.eid);
+      if (!id || !eid) return badRequest("ID invalide");
       await env.DB.prepare(
         "DELETE FROM church_event_exceptions WHERE id = ? AND event_id = ?",
       )

@@ -106,3 +106,22 @@ it("prépare un e-mail dont l'adresse et le texte restent intacts", () => {
   expect(url.searchParams.get('subject')).toBe('Cours : A & B ?')
   expect(url.searchParams.get('body')).toBe('Bonjour,\r\nà bientôt')
 })
+
+describe('pages visibles', async () => {
+  const { audienceOf, canSeePage } = await import('../utils/pages')
+  const settings = { '/formation': 'leaders', '/formation/gestion': 'admins', '/songs': 'admins' } as const
+
+  it('applique le réglage de la page la plus précise', () => {
+    expect(audienceOf('/formation/3', settings)).toBe('leaders')
+    expect(audienceOf('/formation/gestion/3', settings)).toBe('admins')
+    expect(audienceOf('/songs-old', settings)).toBe('all')
+    expect(audienceOf('/annuaire', settings)).toBe('all')
+  })
+
+  it("laisse tout voir à l'admin, et rien de réservé à un rôle inconnu", () => {
+    expect(canSeePage('/songs', 'admin', settings)).toBe(true)
+    expect(canSeePage('/formation/1', 'scheduler', settings)).toBe(true)
+    for (const role of ['member', 'guest', null, undefined]) expect(canSeePage('/formation', role, settings)).toBe(false)
+    expect(canSeePage('/annuaire', null, settings)).toBe(true)
+  })
+})

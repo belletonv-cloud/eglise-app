@@ -870,7 +870,15 @@ async function callApi(prop: string, args: any[]): Promise<any> {
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     // Une écriture acceptée sans contenu (204) reste une réussite.
-    if (res.ok) return isRead ? await res.json() : await res.json().catch(() => ({ success: true }));
+    if (res.ok && !isRead) return await res.json().catch(() => ({ success: true }));
+    // Une lecture dont la forme est inattendue (page de maintenance, liste
+    // remplacée par du texte…) est traitée comme une panne : l'écran reçoit
+    // une liste vide ou null plutôt que de planter.
+    if (res.ok) {
+      const data = await res.json();
+      if (expectedShape(data, route.isList)) return data;
+      throw new ApiError(0, messages().offline);
+    }
     error = await toApiError(res);
   } catch (e) {
     console.warn(`[api] ${prop}`, e);
@@ -885,6 +893,12 @@ async function callApi(prop: string, args: any[]): Promise<any> {
   const expected = error.status === 403 || (error.status === 404 && !route.isList);
   if (!expected) warnReadFailure(error);
   return route.isList ? [] : null;
+}
+
+function expectedShape(data: unknown, isList: boolean): boolean {
+  if (Array.isArray(data)) return isList;
+  if (!data || typeof data !== "object") return false;
+  return !isList || !("data" in data) || Array.isArray((data as any).data);
 }
 
 function demoResult(prop: string, args: any[]): any {
