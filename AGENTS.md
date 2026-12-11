@@ -97,6 +97,16 @@ Déployée sur Cloudflare Workers + Pages.
   - `PUT /api/members/:id/consent` — mise à jour `consent_data_sharing`, `consent_photo`, `consent_communication`
 - **Migration** : `migrations/020_rgpd_consent.sql` (à appliquer manuellement via `wrangler d1 execute`)
 
+## Formation (cours, leçons, quiz, progression)
+
+- **Écrans** : `/formation` (mes cours), `/formation/:id` (lecteur), `/formation/gestion` et `/formation/gestion/:id` (contenu + suivi des apprenants)
+- **Droits** : permission `manage_courses` (rôles `pastor` et `admin`). Un apprenant ne voit que les cours publiés où il est inscrit, plus ceux en inscription libre.
+- **API** : gestion dans `src/routes/courses.js` (`/api/courses`, `/api/course-lessons`), apprenant dans `src/routes/memberCourses.js` (`/api/member/courses`, `/api/member/lessons`), règles du quiz dans `src/courses.js`
+- **Quiz** : corrigé par le serveur ; les bonnes réponses ne sont envoyées qu'après la réussite. Ne jamais renvoyer la colonne `quiz` brute à un apprenant.
+- **Frontend** : passer par `formationFetch` (`utils/formation.ts`), qui signale les échecs. `api` les remplace par des données fictives ou un faux succès.
+- **Migration** : `migrations/025_formation.sql`, rejouable, à appliquer en production avant de déployer (`wrangler d1 execute --remote --file` ou console D1). Le numéro 024 est pris par la branche `recette-refonte`.
+- **Tests** : `tests/backend/formation.test.ts` exécute le vrai SQL sur `node:sqlite` (Node ≥ 22.13)
+
 ## Conventions
 
 - Frontend dev : `cd frontend && npm run dev` → http://localhost:5173

@@ -11,6 +11,8 @@ export const ROLE_PERMISSIONS = {
   editor: ['edit_members', 'edit_teams', 'manage_members', 'edit_announcements', 'manage_resources'],
   music_director: ['schedule', 'edit_music', 'view_conflicts', 'edit_announcements', 'manage_resources'],
   tech_director: ['schedule', 'view_conflicts', 'edit_tech'],
+  // pastor: crée les cours, inscrit les apprenants et suit leur progression
+  pastor: ['annotate', 'respond_schedule', 'edit_own_profile', 'manage_courses', 'manage_resources'],
   volunteer: [],
   viewer: [],
 }
@@ -189,7 +191,7 @@ async function resolveMember(request, env) {
     if (m) return m
     // Auto-create member for demo — derive role from email
     const roleHint = demoEmail.split('@')[0]  // e.g. "admin", "member", "scheduler"
-    const knownRoles = ['admin', 'scheduler', 'editor', 'music_director', 'volunteer', 'viewer', 'member', 'guest']
+    const knownRoles = ['admin', 'scheduler', 'editor', 'music_director', 'pastor', 'volunteer', 'viewer', 'member', 'guest']
     const role = knownRoles.includes(roleHint) ? roleHint : 'member'
     const nameParts = roleHint === 'admin' ? ['Admin', 'Démo'] : [roleHint.charAt(0).toUpperCase() + roleHint.slice(1), '']
     await env.DB.prepare(

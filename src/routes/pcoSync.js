@@ -1038,6 +1038,10 @@ export const pcoSyncRoutes = [
       "poll_votes",
       "announcements",
       "church_events",
+      "courses",
+      "course_lessons",
+      "course_enrollments",
+      "lesson_progress",
     ];
     const backup = {};
     for (const table of tables) {

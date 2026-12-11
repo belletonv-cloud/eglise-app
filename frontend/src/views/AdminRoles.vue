@@ -30,6 +30,8 @@
                     <option value="scheduler">Planificateur</option>
                     <option value="editor">Éditeur</option>
                     <option value="music_director">Music Director</option>
+                    <option value="pastor">Pasteur</option>
+                    <option value="member">Membre</option>
                     <option value="volunteer">Bénévole</option>
                     <option value="viewer">Observateur</option>
                     <option value="guest">Invité</option>

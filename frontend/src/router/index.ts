@@ -126,6 +126,28 @@ const router = createRouter({
       component: () => import("../views/EmailCompose.vue"),
     },
     {
+      path: "/formation",
+      name: "formation",
+      component: () => import("../views/formation/MyCourses.vue"),
+    },
+    {
+      path: "/formation/:id(\\d+)",
+      name: "formation-course",
+      component: () => import("../views/formation/CoursePlayer.vue"),
+      props: true,
+    },
+    {
+      path: "/formation/gestion",
+      name: "formation-manage",
+      component: () => import("../views/formation/CoursesAdmin.vue"),
+    },
+    {
+      path: "/formation/gestion/:id(\\d+)",
+      name: "formation-manage-course",
+      component: () => import("../views/formation/CourseEditor.vue"),
+      props: true,
+    },
+    {
       path: "/resources",
       name: "resources",
       component: () => import("../views/ResourcesList.vue"),

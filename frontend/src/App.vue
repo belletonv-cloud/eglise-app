@@ -461,6 +461,44 @@
                         </router-link>
                     </template>
 
+                    <!-- Formation (collapsible) -->
+                    <div class="pt-2 pb-1">
+                        <div
+                            @click="toggleSection('formation')"
+                            class="flex items-center justify-between px-3 cursor-pointer select-none"
+                        >
+                            <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                                {{ $t("menu.section_formation") }}
+                            </p>
+                            <svg
+                                :class="{ 'rotate-180': expandedSections.formation }"
+                                class="w-3 h-3 text-gray-400 transition-transform duration-200"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </div>
+                    </div>
+                    <template v-if="expandedSections.formation">
+                        <router-link
+                            to="/formation"
+                            class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
+                            active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
+                        >
+                            <span>🎓</span> {{ $t("menu.my_courses") }}
+                        </router-link>
+                        <router-link
+                            v-if="canManageCourses"
+                            to="/formation/gestion"
+                            class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400"
+                            active-class="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium"
+                        >
+                            <span>🧑‍🏫</span> {{ $t("menu.manage_courses") }}
+                        </router-link>
+                    </template>
+
                     <!-- Music (collapsible) -->
                     <div class="pt-2 pb-1">
                         <div
@@ -808,6 +846,10 @@ const canEditContentMenu = computed(
         hasRolePermission(userRole.value, "edit_announcements"),
 );
 
+const canManageCourses = computed(() =>
+    hasRolePermission(userRole.value, "manage_courses"),
+);
+
 const canSeePlanTemplates = computed(
     () => localIsAdmin.value || hasRolePermission(userRole.value, "schedule"),
 );
@@ -920,6 +962,7 @@ function toggleDarkMode() {
 const expandedSections = ref<Record<string, boolean>>({
     planning: true,
     people: true,
+    formation: true,
     music: true,
     communication: true,
     admin: true,
