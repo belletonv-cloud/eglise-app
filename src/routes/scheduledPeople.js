@@ -10,6 +10,7 @@ import {
 import { validate, validationError } from '../validate.js'
 import {
   hasPermission,
+  getMemberFromRequest,
 } from "../auth.js";
 import { route } from "../routes.js";
 import { sendFcmV1FireAndForget } from "../fcm.js";
@@ -62,8 +63,7 @@ export const scheduledPeopleRoutes = [
       const err = validate(
         {
           member_id: { required: true, type: 'integer' },
-          team_id: { required: true, type: 'integer' },
-          service_type_id: { required: true, type: 'integer' },
+          team_id: { type: 'integer' },
         },
         body,
       );
@@ -87,7 +87,7 @@ export const scheduledPeopleRoutes = [
           if (unavailable.includes(plan.date)) {
             return json(
               {
-                error: "Member is unavailable on this date",
+                error: "Cette personne est indisponible à cette date",
                 date: plan.date,
                 unavailable: true,
               },
@@ -104,7 +104,7 @@ export const scheduledPeopleRoutes = [
         .first();
       if (conflict && !body.force) {
         return json(
-          { error: "Member already scheduled for this plan", conflict },
+          { error: "Cette personne est déjà prévue pour ce service", conflict },
           409,
         );
       }
@@ -330,6 +330,11 @@ export const scheduledPeopleRoutes = [
       if (!body) return badRequest("Corps JSON invalide");
       const spStatusErr = validate({ status: { type: 'string', enum: ['confirmed', 'pending', 'declined'] } }, body)
       if (spStatusErr) return validationError(spStatusErr)
+      if (!(await hasPermission(request, env, "schedule"))) {
+        const caller = await getMemberFromRequest(request, env);
+        if (!caller || caller.id !== existing.member_id || body.position !== undefined)
+          return json({ error: "Forbidden" }, 403);
+      }
       await env.DB.prepare(
         "UPDATE scheduled_people SET position=?, status=? WHERE id=? AND plan_id=?",
       )

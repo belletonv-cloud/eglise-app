@@ -201,7 +201,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { api } from '../utils/api'
+import { api, rows } from '../utils/api'
 import { showToast } from '../stores/toast'
 import { confirmDialog } from '../stores/confirm'
 
@@ -232,14 +232,14 @@ const loadData = async () => {
   try {
     const [groupData, membersData] = await Promise.all([
       api.getHouseGroup(groupId),
-      api.getMembers()
+      api.getMembers({ size: 500 })
     ])
     group.value = groupData
-    members.value = membersData
+    members.value = rows(membersData)
     
     if (group.value?.members) {
       const memberIds = new Set(group.value.members.map((m: any) => m.member_id))
-      availableMembers.value = membersData.filter((m: any) => !memberIds.has(m.id))
+      availableMembers.value = members.value.filter((m: any) => !memberIds.has(m.id))
     }
   } catch (e: any) {
     error.value = e.message

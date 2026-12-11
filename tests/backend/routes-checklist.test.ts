@@ -83,7 +83,7 @@ describe('checklistRoutes', () => {
         new Request('http://localhost/api/checklist-templates', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ position: 1, label: 'Sound Check', service_type_id: 1 }),
+          body: JSON.stringify({ position: 'son', label: 'Sound Check', service_type_id: 1 }),
         }),
         { DB },
       )
@@ -217,7 +217,7 @@ describe('checklistRoutes', () => {
         new Request('http://localhost/api/plans/42/checklist', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ position: 1, label: 'Test sound' }),
+          body: JSON.stringify({ position: 'son', label: 'Test sound' }),
         }),
         { DB },
         { id: '42' },

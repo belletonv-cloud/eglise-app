@@ -53,7 +53,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { api } from '../utils/api'
+import { api, rows } from '../utils/api'
 import { confirmDialog } from '../stores/confirm'
 import { useToast } from '../stores/toast'
 
@@ -81,10 +81,10 @@ async function load() {
     if (isNaN(id)) throw new Error('ID invalide')
     const [teamData, membersData] = await Promise.all([
       api.getTeam(id),
-      api.getMembers()
+      api.getMembers({ size: 500 })
     ])
     team.value = teamData
-    allMembers.value = membersData
+    allMembers.value = rows(membersData)
   } catch (e: any) {
     error.value = e.message
   } finally {

@@ -110,7 +110,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { api } from '../utils/api'
+import { api, rows } from '../utils/api'
 import { confirmDialog } from '../stores/confirm'
 import { useToast } from '../stores/toast'
 
@@ -146,11 +146,12 @@ async function loadData() {
       api.getPlanTemplateItems(id),
       api.getSongs(),
     ])
+    if (!tpl) throw new Error(t('planTemplateDetail.not_found'))
     template.value = tpl
     editName.value = tpl.name
     editDescription.value = tpl.description || ''
     items.value = itms
-    arrangements.value = songs.flatMap((s: any) =>
+    arrangements.value = rows(songs).flatMap((s: any) =>
       (s.arrangements || []).map((a: any) => ({
         ...a,
         song_title: s.title,
@@ -248,7 +249,7 @@ async function moveItem(idx: number, dir: number) {
 async function applyTemplate() {
   const id = parseInt(route.params.id as string)
   try {
-    const plan = await api.applyPlanTemplate({ template_id: id,
+    const plan = await api.applyPlanTemplate(id, {
       date: applyForm.value.date,
       time: applyForm.value.time || undefined,
       theme: applyForm.value.theme || undefined,

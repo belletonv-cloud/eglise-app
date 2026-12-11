@@ -120,7 +120,7 @@ const remove = async (id: number) => {
 
 onMounted(async () => {
   try {
-    { const r = await api.getMembers(); members.value = r.data ?? r; }
+    { const r = await api.getMembers({ size: 500 }); members.value = r.data ?? r; }
   } catch { console.warn('AttendanceSection getMembers failed') }
   loadAttendances()
 })

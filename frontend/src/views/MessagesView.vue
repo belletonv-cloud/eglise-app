@@ -104,7 +104,7 @@ async function loadInbox() {
 }
 
 async function loadMembers() {
-  const res = await api.getMembers().catch(() => ({ data: [] }))
+  const res = await api.getMembers({ size: 500 }).catch(() => ({ data: [] }))
   // getMembers returns paginated { data: [...], totalCount, ... }
   members.value = Array.isArray(res) ? res : (res?.data ?? [])
 }

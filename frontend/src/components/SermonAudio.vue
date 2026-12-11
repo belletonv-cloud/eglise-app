@@ -327,8 +327,8 @@ const deleteAudio = async (id: number) => {
     try {
         await api.deleteAttachment(id);
         await load();
-    } catch {
-        /* ignore */
+    } catch (e: any) {
+        showToast(e.message, "error");
     }
 };
 

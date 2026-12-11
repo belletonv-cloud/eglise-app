@@ -14,7 +14,7 @@ export const membersRoutes = [
     const page = parseInt(url.searchParams.get("page") || "1", 10);
     const size = Math.min(
       parseInt(url.searchParams.get("size") || "25", 10),
-      100,
+      500,
     );
     const offset = (page - 1) * size;
     const q = (url.searchParams.get("q") || "").trim();
@@ -82,15 +82,15 @@ export const membersRoutes = [
     const ids = members.map((m) => m.id);
     let map = {};
     if (ids.length) {
-      const queryMark = ids.map(() => "?").join(",");
+      // D1 limite une requête à 100 paramètres : les ids passent en un seul.
       const tmRes = await env.DB.prepare(
         `
         SELECT tm.member_id as member_id, t.id as team_id, t.name as team_name, t.description as team_description, tm.position as position
         FROM team_members tm JOIN teams t ON t.id = tm.team_id
-        WHERE tm.member_id IN (${queryMark})
+        WHERE tm.member_id IN (SELECT value FROM json_each(?))
       `,
       )
-        .bind(...ids)
+        .bind(JSON.stringify(ids))
         .all();
       map = {};
       for (const row of tmRes.results) {

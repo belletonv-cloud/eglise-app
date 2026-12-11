@@ -812,6 +812,7 @@ import ConfirmDialog from "./components/ConfirmDialog.vue";
 import GlobalSearch from "./components/GlobalSearch.vue";
 import PageHelp from "./components/PageHelp.vue";
 import { stepsByPage } from "./page-help-steps";
+import { ApiError } from "./utils/api";
 import { onLogin, type AuthUser } from "./stores/auth";
 import { showToast } from "./stores/toast";
 import { useRouter } from "vue-router";
@@ -1198,7 +1199,10 @@ onMounted(() => {
 // Global error boundary
 onErrorCaptured((err, instance, info) => {
     console.error("Error captured:", err, info);
-    showToast("Une erreur est survenue", "error");
+    showToast(
+        err instanceof ApiError ? err.message : "Une erreur est survenue",
+        "error",
+    );
     return false;
 });
 </script>

@@ -1,4 +1,5 @@
 import { user, originalUser, isImpersonating } from "../stores/auth";
+import { showToast } from "../stores/toast";
 
 declare global {
   var __API_BASE__: string | undefined;
@@ -98,8 +99,9 @@ const API_ROUTES: Record<
     hasId: true,
   },
   applyPlanTemplate: {
-    path: "/api/plans/from-template",
+    path: "/api/plan-templates/{id}/apply",
     method: "POST",
+    hasId: true,
     hasBody: true,
   },
 
@@ -535,7 +537,12 @@ const API_ROUTES: Record<
     hasId: true,
     hasBody: true,
   },
-  deleteVote: { path: "/api/polls/{id}/vote", method: "DELETE", hasId: true },
+  deleteVote: {
+    path: "/api/polls/{id}/vote",
+    method: "DELETE",
+    hasId: true,
+    hasBody: true,
+  },
 
   // Announcements
   getAnnouncements: { path: "/api/announcements", method: "GET", isList: true },
@@ -775,24 +782,10 @@ function buildUrl(
 ): string {
   let path = route.path;
   if (route.hasId && args.length > 0) {
-    const id = args[0];
-    const originalPath = path;
-    path = path
-      .replace("{id}", String(id))
-      .replace("{planId}", String(id))
-      .replace("{memberId}", String(args[1] ?? ""))
-      .replace("{teamId}", String(args[0]))
-      .replace("{groupId}", String(args[0]))
-      .replace("{songId}", String(args[0]))
-      .replace("{planTemplateId}", String(args[0]))
-      .replace("{pid}", String(id))
-      .replace("{tid}", String(args[0]))
-      .replace("{gid}", String(args[0]))
-      .replace("{mid}", String(args[1] ?? ""))
-      .replace("{token}", String(id));
-    if (path === originalPath) {
-      path += "/" + String(id);
-    }
+    // Les paramètres de l'adresse se remplissent dans l'ordre des arguments.
+    let next = 0;
+    path = path.replace(/\{\w+\}/g, () => encodeURIComponent(String(args[next++])));
+    if (next === 0) path += "/" + String(args[0]);
   }
   if (
     route.method === "GET" &&
@@ -809,52 +802,96 @@ function buildUrl(
   return base + path;
 }
 
-async function tryCall(prop: string, args: any[]): Promise<any> {
-  const base = getApiBase();
-  let madeAttempt = false;
-  let lastError: any = null;
+// Échec d'un enregistrement. `message` est destiné à l'utilisateur.
+export class ApiError extends Error {
+  constructor(
+    public status: number, // 0 = serveur injoignable
+    message: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
 
-  const routes: any[] = [API_ROUTES[prop]];
-  const guessed = guessRoute(prop);
-  if (!routes[0] && guessed) routes.push(guessed);
+const MESSAGES = {
+  fr: {
+    offline: "Connexion impossible. Vérifie ta connexion internet et réessaie.",
+    session: "Ta session a expiré. Reconnecte-toi.",
+    forbidden: "Tu n'as pas les droits pour cette action.",
+    missing: "Cet élément n'existe plus, ou cette fonction n'est pas disponible.",
+    server: "Une erreur est survenue, rien n'a été enregistré. Réessaie dans un instant.",
+    read: "Certaines données n'ont pas pu être chargées.",
+  },
+  en: {
+    offline: "Could not connect. Check your internet connection and try again.",
+    session: "Your session has expired. Please sign in again.",
+    forbidden: "You are not allowed to do this.",
+    missing: "This item no longer exists, or this feature is not available.",
+    server: "Something went wrong and nothing was saved. Please try again in a moment.",
+    read: "Some data could not be loaded.",
+  },
+};
+const messages = () => MESSAGES[localStorage.getItem("locale") === "en" ? "en" : "fr"];
 
-  for (const route of routes) {
-    if (!route) continue;
-    const url = buildUrl(route, args, base);
+async function toApiError(res: Response): Promise<ApiError> {
+  const m = messages();
+  if (res.status === 401) return new ApiError(401, m.session);
+  if (res.status === 403) return new ApiError(403, m.forbidden);
+  if (res.status === 404) return new ApiError(404, m.missing);
+  if (res.status >= 500) return new ApiError(res.status, m.server);
+  const data = await res.json().catch(() => null);
+  const detail = data?.error;
+  return new ApiError(res.status, typeof detail === "string" && detail ? detail : m.server);
+}
+
+// Plusieurs chargements échouent souvent ensemble : un seul message suffit.
+let lastReadWarning = 0;
+function warnReadFailure(error: ApiError) {
+  if (Date.now() - lastReadWarning < 5000) return;
+  lastReadWarning = Date.now();
+  const explained = error.status === 0 || error.status === 401;
+  showToast(explained ? error.message : messages().read, "error");
+}
+
+// Un enregistrement qui échoue lève une ApiError : l'écran ne peut pas annoncer
+// un succès. Une lecture qui échoue renvoie une liste vide
+// (ou null pour une fiche) et prévient l'utilisateur.
+// Les données fictives sont réservées à la démo et aux comptes de test.
+async function callApi(prop: string, args: any[]): Promise<any> {
+  const route: any = API_ROUTES[prop] ?? guessRoute(prop);
+  if (!route) return isDemoMode ? demoResult(prop, args) : null;
+  const isRead = route.method === "GET";
+
+  let error: ApiError;
+  try {
     const body = route.hasBody ? extractBody(args) : undefined;
-    const options: RequestInit = { method: route.method };
-    if (body) options.body = JSON.stringify(body);
-    madeAttempt = true;
-    try {
-      const res = await authenticatedFetch(url, options);
-      if (!res.ok) {
-        if (res.status >= 500) throw new Error(`HTTP ${res.status}`);
-        if (res.status === 401) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        if (res.status === 404) {
-          madeAttempt = false;
-          continue;
-        }
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const json = await res.json();
-      return json;
-    } catch (e) {
-      lastError = e;
-    }
+    const res = await authenticatedFetch(buildUrl(route, args, getApiBase()), {
+      method: route.method,
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    // Une écriture acceptée sans contenu (204) reste une réussite.
+    if (res.ok) return isRead ? await res.json() : await res.json().catch(() => ({ success: true }));
+    error = await toApiError(res);
+  } catch (e) {
+    console.warn(`[api] ${prop}`, e);
+    error = new ApiError(0, messages().offline);
   }
+  console.warn(`[api] ${prop} : échec (${error.status})`);
 
-  if (madeAttempt && lastError) {
-    console.warn(
-      `[api] ${prop} → fallback mock (${lastError instanceof Error ? lastError.message : lastError})`,
-    );
-  }
-  // In demo or impersonation mode, return mock data as fallback
-  if (isDemoMode || isImpersonating.value) {
-    const mockFn = mockFallback[prop];
-    if (mockFn) return mockFn(...args);
-  }
+  if (isDemoMode) return demoResult(prop, args);
+  if (!isRead) throw error;
+  if (isImpersonating.value && mockFallback[prop]) return mockFallback[prop](...args);
+  // Accès refusé ou fiche absente : l'écran gère, ce n'est pas une panne.
+  const expected = error.status === 403 || (error.status === 404 && !route.isList);
+  if (!expected) warnReadFailure(error);
+  return route.isList ? [] : null;
+}
+
+function demoResult(prop: string, args: any[]): any {
+  if (mockFallback[prop]) return mockFallback[prop](...args);
+  if (/^(create|add)/.test(prop)) return { id: Date.now(), success: true };
+  if (/^update/.test(prop)) return { success: true };
+  if (/^(delete|remove)/.test(prop)) return { deleted: true };
   return null;
 }
 
@@ -1276,7 +1313,7 @@ interface ApiClient {
   createPlanItem(planId: number, data: any): Promise<any>;
   updatePlanItem(id: number, data: any): Promise<any>;
   deletePlanItem(id: number): Promise<any>;
-  applyPlanTemplate(data: any): Promise<any>;
+  applyPlanTemplate(templateId: number, data: any): Promise<any>;
   getPlansByDate(params?: Record<string, any>): Promise<any>;
 
   // Plan items (checklist)
@@ -1413,10 +1450,10 @@ interface ApiClient {
   getPolls(params?: Record<string, any>): Promise<any>;
   createPoll(data: any): Promise<any>;
   deletePoll(id: number): Promise<any>;
-  createPollOption(pollId: number, data: any): Promise<any>;
+  createPollOption(pollId: number, data: { label: string }): Promise<any>;
   deletePollOption(id: number): Promise<any>;
-  createVote(pollId: number, data: any): Promise<any>;
-  deleteVote(pollId: number): Promise<any>;
+  createVote(pollId: number, data: { option_id: number }): Promise<any>;
+  deleteVote(pollId: number, data: { option_id: number }): Promise<any>;
 
   // Announcements
   getAnnouncements(params?: Record<string, any>): Promise<any>;
@@ -1474,26 +1511,17 @@ function createApi(): ApiClient {
       if (prop === "then") return undefined;
       if (cache[prop]) return cache[prop];
 
-      cache[prop] = async (...args: any[]) => {
-        const result = await tryCall(prop, args);
-        if (result !== null) return result;
-
-        const mockFn = mockFallback[prop];
-        if (mockFn) return mockFn(...args);
-
-        if (prop.startsWith("create") || prop.startsWith("add"))
-          return { id: Date.now(), success: true };
-        if (prop.startsWith("update")) return { success: true };
-        if (prop.startsWith("delete") || prop.startsWith("remove"))
-          return { deleted: true };
-        return null;
-      };
+      cache[prop] = (...args: any[]) => callApi(prop, args);
       return cache[prop];
     },
   };
 
   return new Proxy({}, handler) as ApiClient;
 }
+
+// Certaines listes arrivent paginées ({ data, totalCount }), d'autres en tableau.
+export const rows = <T = any>(res: any): T[] =>
+  Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
 
 export const api: ApiClient = createApi();
 export default api;

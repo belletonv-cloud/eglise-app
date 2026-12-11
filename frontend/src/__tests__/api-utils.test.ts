@@ -328,29 +328,6 @@ describe('tryCall behavior', () => {
     expect(result).toEqual({ id: 42, title: 'Single Plan' })
   })
 
-  it('returns mockFallback data via proxy when known route gets 404', async () => {
-    vi.mocked(globalThis.fetch).mockResolvedValue({
-      ok: false,
-      status: 404,
-    } as Response)
-
-    // getPlans has a mockFallback entry, so proxy returns it instead of null
-    const result = await api.getPlans()
-    expect(Array.isArray(result)).toBe(true)
-    expect(result![0]).toHaveProperty('title')
-  })
-
-  it('does NOT console.warn on 404', async () => {
-    const warnSpy = vi.spyOn(console, 'warn')
-    vi.mocked(globalThis.fetch).mockResolvedValue({
-      ok: false,
-      status: 404,
-    } as Response)
-
-    await api.getPlans()
-    expect(warnSpy).not.toHaveBeenCalled()
-  })
-
   it('returns null on 404 for routes without mockFallback', async () => {
     vi.mocked(globalThis.fetch).mockResolvedValue({
       ok: false,
@@ -359,30 +336,6 @@ describe('tryCall behavior', () => {
 
     const result = await (api as any).getStatus()
     expect(result).toBeNull()
-  })
-
-  it('returns mockFallback data via proxy on 401 + warns', async () => {
-    const warnSpy = vi.spyOn(console, 'warn')
-    vi.mocked(globalThis.fetch).mockResolvedValue({
-      ok: false,
-      status: 401,
-    } as Response)
-
-    const result = await api.getPlans()
-    expect(Array.isArray(result)).toBe(true)
-    expect(warnSpy).toHaveBeenCalled()
-  })
-
-  it('returns mockFallback data via proxy on 5xx + warns', async () => {
-    const warnSpy = vi.spyOn(console, 'warn')
-    vi.mocked(globalThis.fetch).mockResolvedValue({
-      ok: false,
-      status: 503,
-    } as Response)
-
-    const result = await api.getPlans()
-    expect(Array.isArray(result)).toBe(true)
-    expect(warnSpy).toHaveBeenCalled()
   })
 
   it('returns null on 401 for routes without mockFallback', async () => {
@@ -445,41 +398,6 @@ describe('tryCall behavior', () => {
     const result = await api.getMe()
     expect(result).toHaveProperty('email')
     expect(result.email).toBe('admin@demo.church')
-  })
-
-  it('falls back to proxy-level default for unknown create routes', async () => {
-    authMock.isImpersonating.value = true
-    vi.mocked(globalThis.fetch).mockResolvedValue({
-      ok: false,
-      status: 500,
-    } as Response)
-
-    // mockFallback does NOT have createSomething, so the proxy handler generates it
-    const result = await (api as any).createSomething({ name: 'New' })
-    expect(result).toHaveProperty('id')
-    expect(result).toHaveProperty('success')
-  })
-
-  it('falls back to proxy-level default for unknown delete routes', async () => {
-    authMock.isImpersonating.value = true
-    vi.mocked(globalThis.fetch).mockResolvedValue({
-      ok: false,
-      status: 500,
-    } as Response)
-
-    const result = await (api as any).deleteSomething(1)
-    expect(result).toEqual({ deleted: true })
-  })
-
-  it('falls back to proxy-level default for unknown update routes', async () => {
-    authMock.isImpersonating.value = true
-    vi.mocked(globalThis.fetch).mockResolvedValue({
-      ok: false,
-      status: 500,
-    } as Response)
-
-    const result = await (api as any).updateSomething(1, { name: 'X' })
-    expect(result).toEqual({ success: true })
   })
 })
 

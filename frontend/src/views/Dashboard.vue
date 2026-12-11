@@ -249,8 +249,8 @@ const monthNames = computed(() => tm("month") as unknown as string[]);
 
 onMounted(async () => {
     try {
-        stats.value = await api.getStats();
-        attendanceStats.value = await api.getAttendanceStats();
+        stats.value = (await api.getStats()) ?? stats.value;
+        attendanceStats.value = (await api.getAttendanceStats()) ?? attendanceStats.value;
     } catch {
         /* ignore */
     } finally {

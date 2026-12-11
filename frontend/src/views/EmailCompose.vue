@@ -120,7 +120,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { api } from '../utils/api'
+import { api, rows } from '../utils/api'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -140,15 +140,15 @@ const logs = ref<any[]>([])
 async function loadData() {
   try {
     const [tms, pls, grps, lgs] = await Promise.all([
-      api.getTeams(),
+      api.getTeams({ size: 100 }),
       api.getPlans(),
       api.getHouseGroups(),
       api.getEmailLogs(),
     ])
-    teams.value = tms
-    plans.value = pls
-    houseGroups.value = grps || []
-    logs.value = lgs.slice(-10).reverse()
+    teams.value = rows(tms)
+    plans.value = rows(pls)
+    houseGroups.value = rows(grps)
+    logs.value = rows(lgs).slice(-10).reverse()
   } catch (e) { console.warn('EmailCompose: failed to load teams/plans/logs', e) }
 }
 

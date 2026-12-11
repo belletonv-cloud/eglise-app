@@ -13,13 +13,13 @@ export const messagesRoutes = [
     const member = await getMemberFromRequest(request, env);
     if (!member) return json({ error: "Not authenticated" }, 401);
     const body = await getBody(request);
-    const msgErr = validate({ title: { required: true, type: 'string', maxLength: 200 }, content: { type: 'string', maxLength: 10000 } }, body)
+    const msgErr = validate({ subject: { type: 'string', maxLength: 200 }, title: { type: 'string', maxLength: 200 }, content: { required: true, type: 'string', maxLength: 10000 } }, body)
     if (msgErr) return validationError(msgErr)
     const recipients = Array.isArray(body.recipients) ? body.recipients : [];
     const res = await env.DB.prepare(
       "INSERT INTO messages (sender_id, subject, content) VALUES (?, ?, ?)",
     )
-      .bind(member.id, body.title || body.subject || null, body.content)
+      .bind(member.id, body.subject || body.title || null, body.content)
       .run();
     const messageId = res.meta.last_row_id;
     for (const rid of recipients) {
@@ -36,7 +36,7 @@ export const messagesRoutes = [
       .bind(messageId, member.id)
       .run();
     const created = await env.DB.prepare(
-      "SELECT m.*, mr.* FROM messages m WHERE m.id = ?",
+      "SELECT * FROM messages WHERE id = ?",
     )
       .bind(messageId)
       .first();

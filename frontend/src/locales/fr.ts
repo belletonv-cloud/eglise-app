@@ -1102,6 +1102,7 @@ export default {
     create: "Créer",
   },
   planTemplateDetail: {
+    not_found: "Ce modèle n'existe plus, ou n'a pas pu être chargé.",
     back: "← Templates",
     apply: "Appliquer",
     delete: "Supprimer",
