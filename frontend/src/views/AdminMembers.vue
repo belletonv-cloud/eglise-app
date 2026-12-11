@@ -106,7 +106,9 @@
                                         @change="updateRole(m)"
                                         class="border border-gray-300 dark:border-gray-600 px-2 py-1 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200"
                                     >
+                                        <option value="member">member</option>
                                         <option value="viewer">viewer</option>
+                                        <option value="pastor">pastor</option>
                                         <option value="volunteer">
                                             volunteer
                                         </option>

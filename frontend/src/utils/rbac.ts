@@ -5,6 +5,7 @@ export type Role =
   | 'editor'
   | 'music_director'
   | 'tech_director'
+  | 'pastor'
   | 'volunteer'
   | 'viewer'
   | 'guest'
@@ -20,6 +21,7 @@ const ROLE_PERMISSIONS: Record<string, string[]> = {
   editor: ['edit_members', 'edit_teams', 'manage_members', 'edit_announcements'],
   music_director: ['schedule', 'edit_music', 'view_conflicts', 'edit_announcements'],
   tech_director: ['schedule', 'view_conflicts', 'edit_tech'],
+  pastor: ['annotate', 'respond_schedule', 'edit_own_profile', 'manage_courses'],
   volunteer: [],
   viewer: [],
   guest: [],

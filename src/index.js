@@ -57,6 +57,8 @@ const RBAC_GUARDS = [
   { prefix: "/api/member-exceptions", perm: "manage_members" },
   { prefix: "/api/communication-preferences", perm: "edit_members" },
   { prefix: "/api/resources", perm: "manage_resources" },
+  { prefix: "/api/courses", perm: "manage_courses" },
+  { prefix: "/api/course-lessons", perm: "manage_courses" },
   { prefix: "/api/participation-requests", perm: "manage_members" },
 ];
 

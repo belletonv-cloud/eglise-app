@@ -34,6 +34,8 @@ import { webhooksRoutes } from "./webhooks.js";
 import { autoScheduleRoutes } from "./autoSchedule.js";
 import { resourcesRoutes } from "./resources.js";
 import { memberRoutes } from "./member.js";
+import { coursesRoutes } from "./courses.js";
+import { memberCoursesRoutes } from "./memberCourses.js";
 import { participationRequestsRoutes } from "./participationRequests.js";
 import { eventParticipantsRoutes } from "./eventParticipants.js";
 
@@ -77,6 +79,8 @@ const routes3 = [
   ...autoScheduleRoutes,
   ...resourcesRoutes,
   ...memberRoutes,
+  ...coursesRoutes,
+  ...memberCoursesRoutes,
   ...participationRequestsRoutes,
   ...eventParticipantsRoutes,
 ];

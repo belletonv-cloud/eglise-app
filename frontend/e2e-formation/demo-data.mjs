@@ -1,0 +1,96 @@
+// Données de démonstration : un parcours de formation plausible pour une église,
+// avec des apprenants à tous les stades. Toutes les personnes sont fictives.
+// `seen` et `enrolled` sont des nombres de jours dans le passé.
+
+const q = (question, choices, answer, explanation = "") => ({ question, choices, answer, explanation });
+
+// Vidéo libre de droits (Blender Foundation), à remplacer par les vraies vidéos.
+const VIDEO = "https://www.youtube.com/watch?v=aqz-KE-bpKQ";
+
+export const members = [
+  ["Admin", "Démo", "admin@demo.church", "admin"],
+  ["Samuel", "Riou", "pasteur@demo.church", "pastor"],
+  ["Anne", "Martin", "member@demo.church", "member"],
+  ["Marc", "Leroy", "marc@demo.church", "member"],
+  ["Julie", "Le Gall", "julie@demo.church", "member"],
+  ["Élie", "Moreau", "elie@demo.church", "member"],
+  ["Sarah", "Nguyen", "sarah@demo.church", "member"],
+  ["Thomas", "Kerbrat", "thomas@demo.church", "member"],
+  ["Grâce", "Mbemba", "grace@demo.church", "member"],
+  ["David", "Tanguy", "david@demo.church", "member"],
+  ["Léa", "Guillou", "lea@demo.church", "member"],
+  ["Noé", "Perrin", "noe@demo.church", "member"],
+].map(([first_name, last_name, email, role]) => ({ first_name, last_name, email, role }));
+
+export const houseGroup = { name: "Groupe de maison Rennes Nord", emails: ["julie@demo.church", "lea@demo.church", "noe@demo.church"] };
+export const team = { name: "Accueil", emails: ["marc@demo.church", "sarah@demo.church"] };
+
+export const courses = [
+  {
+    title: "École du disciple",
+    description: "Six leçons pour poser les bases de la vie avec Jésus.\nUne leçon par semaine, à reprendre ensemble le mardi soir.",
+    published: 1,
+    self_enroll: 0,
+    lessons: [
+      {
+        title: "Le salut par la grâce",
+        video_url: VIDEO,
+        content: "À lire avant la rencontre : Éphésiens 2.1-10.\n\nÀ noter : qu'est-ce qui a changé pour toi depuis que tu connais Jésus ?",
+        quiz: [
+          q("Selon Éphésiens 2.8, par quoi sommes-nous sauvés ?", ["Par nos efforts", "Par la grâce, au moyen de la foi", "Par notre naissance"], 1, "Le salut est un don de Dieu, il ne se gagne pas."),
+          q("Quelle place ont les bonnes œuvres dans Éphésiens 2.10 ?", ["Elles achètent le salut", "Elles n'ont aucune importance", "Dieu les a préparées pour que nous les pratiquions"], 2, "Elles sont le fruit du salut, pas sa cause."),
+          q("Dans quelle lettre se trouve ce passage ?", ["Éphésiens", "Romains", "Galates"], 0),
+        ],
+      },
+      {
+        title: "Lire la Bible chaque jour",
+        video_url: VIDEO,
+        content: "Cette semaine, lis un chapitre de l'évangile de Marc par jour.\n\nTrois questions à te poser :\n1. Que dit ce texte de Dieu ?\n2. Que dit-il de moi ?\n3. Que vais-je mettre en pratique ?",
+        quiz: [
+          q("Combien y a-t-il d'évangiles dans le Nouveau Testament ?", ["Trois", "Quatre", "Douze"], 1, "Matthieu, Marc, Luc et Jean."),
+          q("Qui a écrit le livre des Actes ?", ["Luc", "Pierre", "Jean"], 0, "Luc, dont l'évangile forme la première partie du récit."),
+        ],
+      },
+      { title: "La prière", video_url: VIDEO, content: "Lis Matthieu 6.5-15, puis prends dix minutes par jour pour prier.\n\nNote un sujet de reconnaissance et un sujet de demande, nous en parlerons mardi.", quiz: [] },
+      {
+        title: "Le Saint-Esprit",
+        video_url: VIDEO,
+        content: "À lire : Actes 1.8 et Galates 5.16-25.",
+        quiz: [q("Que cite Galates 5.22 en premier dans le fruit de l'Esprit ?", ["La patience", "L'amour", "La joie"], 1), q("Selon Actes 1.8, pour quoi l'Esprit donne-t-il une puissance ?", ["Être témoins de Jésus", "Dominer les autres"], 0)],
+      },
+      { title: "La vie dans l'Église", video_url: "", content: "À lire : Actes 2.42-47.\n\nRepère ce que faisaient ensemble les premiers chrétiens. Dans quoi as-tu envie de t'engager ?", quiz: [] },
+      { title: "Partager sa foi", video_url: VIDEO, content: "Prépare ton témoignage en trois minutes : avant, la rencontre avec Jésus, depuis.", quiz: [] },
+    ],
+    learners: [
+      { email: "marc@demo.church", enrolled: 45, seen: 2, done: 6 },
+      { email: "sarah@demo.church", enrolled: 45, seen: 5, done: 4 },
+      { email: "thomas@demo.church", enrolled: 45, seen: 26, done: 2 },
+      { email: "elie@demo.church", enrolled: 30, seen: null, done: 0 },
+      { email: "grace@demo.church", enrolled: 45, seen: 1, done: 5 },
+      { email: "member@demo.church", enrolled: 3, seen: null, done: 0 },
+    ],
+  },
+  {
+    title: "Préparation au baptême",
+    description: "Pour comprendre le sens du baptême et s'y préparer avec un responsable.",
+    published: 1,
+    self_enroll: 1,
+    lessons: [
+      { title: "Pourquoi se faire baptiser ?", video_url: VIDEO, content: "À lire : Matthieu 28.18-20 et Romains 6.3-4.", quiz: [q("Que représente le baptême dans Romains 6 ?", ["L'union à la mort et à la résurrection de Jésus", "L'entrée dans une association"], 0)] },
+      { title: "Écrire son témoignage", video_url: "", content: "Écris ton témoignage et apporte-le à ton entretien.", quiz: [] },
+    ],
+    learners: [
+      { email: "sarah@demo.church", enrolled: 20, seen: 4, done: 2 },
+      { email: "david@demo.church", enrolled: 8, seen: 6, done: 1 },
+      { email: "thomas@demo.church", enrolled: 10, seen: 9, done: 1 },
+    ],
+  },
+  {
+    title: "Servir à l'accueil",
+    description: "En préparation.",
+    published: 0,
+    self_enroll: 0,
+    lessons: [{ title: "Accueillir comme Jésus", video_url: "", content: "À rédiger.", quiz: [] }],
+    learners: [],
+  },
+];
