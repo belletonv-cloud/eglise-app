@@ -306,6 +306,7 @@ describe('statsRoutes', () => {
 
   describe('GET /api/communication-preferences/:memberId', () => {
     it('returns existing preferences', async () => {
+      mockedGetMember.mockResolvedValue(mockMember)
       const { DB, first } = createMockDb()
       first.mockResolvedValueOnce({ id: 1, member_id: 1, receive_emails: 1, receive_sms: 0, email_types: '["newsletter"]' })
 
@@ -323,6 +324,7 @@ describe('statsRoutes', () => {
     })
 
     it('returns default preferences when none exist', async () => {
+      mockedGetMember.mockResolvedValue(mockMember)
       const { DB, first } = createMockDb()
       first.mockResolvedValueOnce(null)
 
@@ -341,6 +343,7 @@ describe('statsRoutes', () => {
     })
 
     it('returns 400 for invalid member ID', async () => {
+      mockedGetMember.mockResolvedValue(mockMember)
       const route = statsRoutes.find(r => r.method === 'GET' && r.pattern.test('/api/communication-preferences/abc'))!
       const response = await route.handler(
         new Request('http://localhost/api/communication-preferences/abc'),

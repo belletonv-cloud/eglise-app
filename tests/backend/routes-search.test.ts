@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { searchRoutes } from '../../src/routes/search.js'
 
+vi.mock('../../src/auth.js')
+import { getMemberFromRequest } from '../../src/auth.js'
+const mockedGetMemberFromRequest = vi.mocked(getMemberFromRequest)
+
 function createMockDb() {
   const first = vi.fn()
   const all = vi.fn()
@@ -13,6 +17,7 @@ function createMockDb() {
 describe('searchRoutes', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockedGetMemberFromRequest.mockResolvedValue({ id: 1, role: 'admin' })
   })
 
   describe('route metadata', () => {

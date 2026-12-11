@@ -9,6 +9,7 @@ vi.mock('../firebase', () => ({
 
 const authMock = vi.hoisted(() => ({
   user: { value: null },
+  originalUser: { value: null },
   isImpersonating: { value: false },
 }))
 
@@ -110,7 +111,8 @@ describe('authenticatedFetch', () => {
     )
   })
 
-  it('sends x-demo-email header when impersonating', async () => {
+  it('sends x-demo-email with the admin token when impersonating', async () => {
+    authMock.originalUser.value = { email: 'admin@church.org', getIdToken: () => Promise.resolve('admin-token') }
     authMock.user.value = { email: 'demo@church.org', getIdToken: () => Promise.resolve('t') }
     authMock.isImpersonating.value = true
     vi.mocked(globalThis.fetch).mockResolvedValue({
@@ -122,7 +124,8 @@ describe('authenticatedFetch', () => {
 
     const headers = vi.mocked(globalThis.fetch).mock.calls[0][1]!.headers as Record<string, string>
     expect(headers['x-demo-email']).toBe('demo@church.org')
-    expect(headers).not.toHaveProperty('Authorization')
+    expect(headers.Authorization).toBe('Bearer admin-token')
+    authMock.originalUser.value = null
   })
 
   it('includes Content-Type: application/json when body is present', async () => {

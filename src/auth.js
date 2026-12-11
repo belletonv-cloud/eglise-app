@@ -156,25 +156,50 @@ async function verifyFirebaseToken(token, env) {
   }
 }
 
-export async function getMemberFromRequest(request, env) {
-  // Demo mode: allow demo email header
-  const demoEmail = request.headers.get('x-demo-email') || request.headers.get('X-Demo-Email')
-  if (demoEmail) {
+// Un même appel peut vérifier plusieurs fois son auteur (garde global, RBAC,
+// handler) : on ne relit D1 qu'une fois par requête.
+const memberByRequest = new WeakMap()
+
+export function getMemberFromRequest(request, env) {
+  let pending = memberByRequest.get(request)
+  if (!pending) {
+    pending = resolveMember(request, env)
+    memberByRequest.set(request, pending)
+  }
+  return pending
+}
+
+async function resolveMember(request, env) {
+  const demoEmail = request.headers.get('x-demo-email')
+  if (!demoEmail) return resolveCredentials(request, env)
+
+  // Hors mode démo, x-demo-email n'est PAS une preuve d'identité : il permet
+  // seulement à un admin réellement connecté de voir l'app comme un membre
+  // existant. DEMO_MODE ne doit jamais être défini en production.
+  if (env.DEMO_MODE !== '1') {
+    const caller = await resolveCredentials(request, env)
+    if (caller?.role !== 'admin') return null
     try {
-      const m = await env.DB.prepare('SELECT * FROM members WHERE email = ?').bind(demoEmail).first()
-      if (m) return m
-      // Auto-create member for demo — derive role from email
-      const roleHint = demoEmail.split('@')[0]  // e.g. "admin", "member", "scheduler"
-      const knownRoles = ['admin', 'scheduler', 'editor', 'music_director', 'volunteer', 'viewer', 'member', 'guest']
-      const role = knownRoles.includes(roleHint) ? roleHint : 'member'
-      const nameParts = roleHint === 'admin' ? ['Admin', 'Démo'] : [roleHint.charAt(0).toUpperCase() + roleHint.slice(1), '']
-      await env.DB.prepare(
-        'INSERT INTO members (first_name, last_name, email, role, membership_type, created_at, updated_at) VALUES (?, ?, ?, ?, ?, datetime(\'now\'), datetime(\'now\'))'
-      ).bind(nameParts[0], nameParts[1], demoEmail, role, role === 'admin' ? 'staff' : 'member').run()
-      return await env.DB.prepare('SELECT * FROM members WHERE email = ?').bind(demoEmail).first()
-    } catch (e) { console.error('auth: demo lookup failed', e); return null }
+      return (await env.DB.prepare('SELECT * FROM members WHERE email = ?').bind(demoEmail).first()) || null
+    } catch (e) { console.error('auth: impersonation lookup failed', e); return null }
   }
 
+  try {
+    const m = await env.DB.prepare('SELECT * FROM members WHERE email = ?').bind(demoEmail).first()
+    if (m) return m
+    // Auto-create member for demo — derive role from email
+    const roleHint = demoEmail.split('@')[0]  // e.g. "admin", "member", "scheduler"
+    const knownRoles = ['admin', 'scheduler', 'editor', 'music_director', 'volunteer', 'viewer', 'member', 'guest']
+    const role = knownRoles.includes(roleHint) ? roleHint : 'member'
+    const nameParts = roleHint === 'admin' ? ['Admin', 'Démo'] : [roleHint.charAt(0).toUpperCase() + roleHint.slice(1), '']
+    await env.DB.prepare(
+      'INSERT INTO members (first_name, last_name, email, role, membership_type, created_at, updated_at) VALUES (?, ?, ?, ?, ?, datetime(\'now\'), datetime(\'now\'))'
+    ).bind(nameParts[0], nameParts[1], demoEmail, role, role === 'admin' ? 'staff' : 'member').run()
+    return await env.DB.prepare('SELECT * FROM members WHERE email = ?').bind(demoEmail).first()
+  } catch (e) { console.error('auth: demo lookup failed', e); return null }
+}
+
+async function resolveCredentials(request, env) {
   // Firebase ID token
   const auth = request.headers.get('Authorization') || ''
   if (auth.startsWith('Bearer ')) {
