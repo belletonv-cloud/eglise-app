@@ -1,4 +1,4 @@
-import { user, isImpersonating } from "../stores/auth";
+import { user, originalUser, isImpersonating } from "../stores/auth";
 
 declare global {
   var __API_BASE__: string | undefined;
@@ -25,10 +25,15 @@ export async function authenticatedFetch(
   url: string,
   options: RequestInit = {},
 ) {
-  // In demo mode or impersonation mode, send x-demo-email instead of Firebase token
+  // Impersonation : l'API n'accepte x-demo-email qu'accompagné du jeton de
+  // l'admin réellement connecté (en démo locale, il n'y a pas de jeton).
   if (isDemoMode || isImpersonating.value) {
+    const admin = originalUser.value as any;
+    const adminToken = admin?.getIdToken ? await admin.getIdToken() : null;
     const headers: Record<string, string> = {
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...((options.headers as Record<string, string>) || {}),
+      ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
       ...(user.value?.email ? { "x-demo-email": user.value.email } : {}),
     };
     return fetch(url, { ...options, headers });

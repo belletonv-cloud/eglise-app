@@ -1,11 +1,17 @@
 import { route } from "../routes.js";
 import { json } from "../lib.js";
+import { getMemberFromRequest, hasPermission } from "../auth.js";
 
 // ========================================
 // GLOBAL SEARCH
 // ========================================
 export const searchRoutes = [
   route("GET", "/api/search", async (request, env, params, url) => {
+    const caller = await getMemberFromRequest(request, env);
+    if (!caller) return json({ error: "Not authenticated" }, 401);
+    const isAdmin =
+      caller.role === "admin" ||
+      (await hasPermission(request, env, "edit_members"));
     const q = url.searchParams.get("q");
     if (!q || q.length < 2) return json({ results: [] });
 
@@ -44,9 +50,16 @@ export const searchRoutes = [
           .all(),
       ]);
 
+    const memberResults = members.results.map((m) => {
+      if (!isAdmin) {
+        const { email, phone, ...rest } = m;
+        return rest;
+      }
+      return m;
+    });
     return json({
       results: [
-        ...members.results,
+        ...memberResults,
         ...songs.results,
         ...plans.results,
         ...teams.results,

@@ -1,6 +1,6 @@
 // Église App — Cloudflare Worker (API)
 import { CORS, json } from "./lib.js";
-import { requirePermission } from "./auth.js";
+import { requirePermission, getMemberFromRequest } from "./auth.js";
 import { rateLimit } from "./rate-limit.js";
 import { processWebhookRetries } from "./webhooks.js";
 import { selectUndigestedAccesses, formatDigestHtml, markDigested } from "./digest.js";
@@ -84,6 +84,29 @@ function checkRbacGuard(path, method) {
   return null;
 }
 
+// Tout /api/* exige un membre connecté, sauf ces routes. Une nouvelle route est
+// donc protégée par défaut : n'ajouter ici que ce qui est public par nature ou
+// dont le handler vérifie lui-même un jeton/secret.
+const PUBLIC_ROUTES = [
+  ["GET", /^\/api\/health$/],
+  // Agenda du site vitrine (les participants, eux, restent protégés)
+  ["GET", /^\/api\/church-events$/],
+  ["GET", /^\/api\/church-events\/[^/]+$/],
+  ["GET", /^\/api\/church-events\/[^/]+\/exceptions$/],
+  // Liens à jeton
+  ["GET", /^\/api\/public\/plans\/[^/]+$/],
+  ["GET", /^\/api\/invitations\/[^/]+$/],
+  ["POST", /^\/api\/invitations\/[^/]+\/redeem$/],
+  ["POST", /^\/api\/oneclick$/],
+  ["POST", /^\/api\/webhook\/incoming\/[^/]+$/],
+  // Appels machine : x-internal-sync vérifié dans le handler
+  ["POST", /^\/api\/pco-sync$/],
+];
+
+export function isPublicRoute(path, method) {
+  return PUBLIC_ROUTES.some(([m, re]) => m === method && re.test(path));
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
@@ -119,6 +142,12 @@ export default {
     if (requiredPerm) {
       const guard = await requirePermission(request, env, requiredPerm);
       if (guard) return guard;
+    }
+    if (
+      !isPublicRoute(path, request.method) &&
+      !(await getMemberFromRequest(request, env))
+    ) {
+      return json({ error: "Not authenticated" }, 401);
     }
 
     const startTime = Date.now();

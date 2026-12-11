@@ -101,6 +101,8 @@ Déployée sur Cloudflare Workers + Pages.
 
 - Frontend dev : `cd frontend && npm run dev` → http://localhost:5173
 - Backend dev : `wrangler dev` → http://localhost:8787
+- Démo locale (en-tête `x-demo-email` sans connexion) : `wrangler dev --var DEMO_MODE:1`. Ne jamais définir `DEMO_MODE` en production.
+- Toute route `/api/*` exige un membre connecté, sauf `PUBLIC_ROUTES` dans `src/index.js`.
 - Audio-splitter : voir `/Users/vic/Downloads/audio-splitter/` (serveur Whisper sur :8765)
 - Variables d'env dans `.env`, secrets Cloudflare via `wrangler secret put`
 

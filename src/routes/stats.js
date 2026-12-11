@@ -251,8 +251,12 @@ export const statsRoutes = [
     "GET",
     "/api/communication-preferences/:memberId",
     async (request, env, params) => {
+      const caller = await getMemberFromRequest(request, env);
+      if (!caller) return json({ error: "Not authenticated" }, 401);
       const memberId = requireId({ id: params.memberId });
       if (!memberId) return badRequest("Invalid member ID");
+      if (caller.id !== memberId && caller.role !== "admin")
+        return json({ error: "Forbidden" }, 403);
 
       const prefs = await env.DB.prepare(
         `
