@@ -137,6 +137,17 @@ const router = createRouter({
       props: true,
     },
     {
+      path: "/formation/:id(\\d+)/attestation",
+      name: "formation-certificate",
+      component: () => import("../views/formation/CourseCertificate.vue"),
+      props: true,
+    },
+    {
+      path: "/formation/gestion/questions",
+      name: "formation-questions",
+      component: () => import("../views/formation/CourseQuestions.vue"),
+    },
+    {
       path: "/formation/gestion",
       name: "formation-manage",
       component: () => import("../views/formation/CoursesAdmin.vue"),

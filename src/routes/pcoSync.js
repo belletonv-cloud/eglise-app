@@ -1042,6 +1042,7 @@ export const pcoSyncRoutes = [
       "course_lessons",
       "course_enrollments",
       "lesson_progress",
+      "lesson_messages",
     ];
     const backup = {};
     for (const table of tables) {

@@ -43,6 +43,30 @@ export interface Learner {
   progress: LessonProgress[];
 }
 
+export interface MyCourse {
+  id: number;
+  title: string;
+  description: string | null;
+  enrolled: boolean;
+  lesson_count: number;
+  done_count: number;
+}
+
+// Cours proposé sur l'accueil : le plus avancé parmi ceux à finir.
+export function courseToContinue(courses: MyCourse[]): MyCourse | undefined {
+  return courses
+    .filter((c) => c.enrolled && c.done_count < c.lesson_count)
+    .sort((a, b) => b.done_count / b.lesson_count - a.done_count / a.lesson_count)[0];
+}
+
+export interface ThreadMessage {
+  id: number;
+  body: string;
+  created_at: string;
+  author: string | null;
+  mine: boolean;
+}
+
 // Clés de traduction utilisées quand le serveur ne fournit pas de message.
 export class FormationError extends Error {
   constructor(
@@ -53,8 +77,8 @@ export class FormationError extends Error {
   }
 }
 
-// `api` (utils/api.ts) remplace une requête échouée par des données fictives ou
-// un faux succès. Pour la progression et les quiz, un échec doit se voir.
+// Comme `api`, mais une lecture qui échoue lève aussi une erreur : l'écran ne
+// doit pas confondre une panne avec « aucun cours ».
 export async function formationFetch<T = any>(
   method: string,
   path: string,
@@ -149,6 +173,7 @@ export interface Enrollment extends Visit {
   member_id: number;
   first_name: string;
   last_name: string;
+  email: string | null;
   course_id: number;
   course_title: string;
   lesson_count: number;
@@ -168,14 +193,14 @@ export function enrollmentStatus(e: Enrollment, now = new Date()): LearnerStatus
 
 // Une entrée par personne, avec son statut le plus urgent, les urgences d'abord.
 export function groupLearners(enrollments: Enrollment[], now = new Date()) {
-  const people = new Map<number, { id: number; name: string; status: LearnerStatus; courses: (Enrollment & { status: LearnerStatus })[] }>();
+  const people = new Map<number, { id: number; name: string; first_name: string; email: string | null; status: LearnerStatus; courses: (Enrollment & { status: LearnerStatus })[] }>();
   const rank = (s: LearnerStatus) => LEARNER_STATUSES.indexOf(s);
   for (const e of enrollments) {
     const course = { ...e, status: enrollmentStatus(e, now) };
     const person = people.get(e.member_id);
     if (!person) {
       const name = `${e.first_name} ${e.last_name ?? ""}`.trim();
-      people.set(e.member_id, { id: e.member_id, name, status: course.status, courses: [course] });
+      people.set(e.member_id, { id: e.member_id, name, first_name: e.first_name, email: e.email, status: course.status, courses: [course] });
       continue;
     }
     person.courses.push(course);
@@ -183,3 +208,7 @@ export function groupLearners(enrollments: Enrollment[], now = new Date()) {
   }
   return [...people.values()].sort((a, b) => rank(a.status) - rank(b.status) || a.name.localeCompare(b.name, "fr"));
 }
+
+// Ouvre la messagerie du pasteur avec le message rédigé : il le relit et l'envoie.
+export const mailto = (email: string, subject: string, body: string) =>
+  `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, "\r\n"))}`;

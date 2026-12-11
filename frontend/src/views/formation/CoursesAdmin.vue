@@ -2,7 +2,10 @@
   <div class="max-w-4xl mx-auto">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
       <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">{{ $t("formation.manage_title") }}</h1>
-      <router-link to="/formation/gestion/apprenants" :class="ui.secondary">{{ $t("formation.overview_title") }}</router-link>
+      <div class="flex flex-wrap gap-2">
+        <router-link to="/formation/gestion/questions" :class="waiting ? ui.primary : ui.secondary">{{ $t("formation.questions") }}<template v-if="waiting"> ({{ waiting }})</template></router-link>
+        <router-link to="/formation/gestion/apprenants" :class="ui.secondary">{{ $t("formation.overview_title") }}</router-link>
+      </div>
     </div>
 
     <p v-if="loading" class="text-gray-500 dark:text-gray-400">{{ $t("formation.loading") }}</p>
@@ -51,6 +54,7 @@ const router = useRouter();
 const courses = ref<Course[]>([]);
 const loading = ref(true);
 const error = ref("");
+const waiting = ref(0);
 const title = ref("");
 const creating = ref(false);
 
@@ -73,6 +77,12 @@ onMounted(async () => {
     error.value = errorText(e, t);
   } finally {
     loading.value = false;
+  }
+  if (error.value) return;
+  try {
+    waiting.value = (await formationFetch("GET", "/course-messages")).waiting;
+  } catch (e) {
+    console.warn("Questions non chargées", e);
   }
 });
 </script>

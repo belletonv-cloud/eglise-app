@@ -99,11 +99,13 @@ Déployée sur Cloudflare Workers + Pages.
 
 ## Formation (cours, leçons, quiz, progression)
 
-- **Écrans** : `/formation` (mes cours), `/formation/:id` (lecteur), `/formation/gestion` et `/formation/gestion/:id` (contenu + suivi des apprenants)
+- **Écrans** : `/formation` (mes cours), `/formation/:id` (lecteur), `/formation/:id/attestation` (à imprimer, cours terminé), `/formation/gestion` et `/formation/gestion/:id` (contenu + suivi des apprenants), `/formation/gestion/questions`
 - **Droits** : permission `manage_courses` (rôles `pastor` et `admin`). Un apprenant ne voit que les cours publiés où il est inscrit, plus ceux en inscription libre.
 - **API** : gestion dans `src/routes/courses.js` (`/api/courses`, `/api/course-lessons`), apprenant dans `src/routes/memberCourses.js` (`/api/member/courses`, `/api/member/lessons`), règles du quiz dans `src/courses.js`
 - **Quiz** : corrigé par le serveur ; les bonnes réponses ne sont envoyées qu'après la réussite. Ne jamais renvoyer la colonne `quiz` brute à un apprenant.
-- **Frontend** : passer par `formationFetch` (`utils/formation.ts`), qui signale les échecs. `api` les remplace par des données fictives ou un faux succès.
+- **Frontend** : passer par `formationFetch` (`utils/formation.ts`), qui signale aussi les lectures échouées (`api` renvoie alors une liste vide).
+- **Questions** : table `lesson_messages` (`migrations/026_formation_messages.sql`, à appliquer avant de déployer), un fil par leçon et par apprenant. Un apprenant ne lit que le sien (`/api/member/lessons/:id/messages`), les pasteurs lisent tout (`/api/course-messages`).
+- **Relance** : simple lien `mailto:` prérempli, rien n'est envoyé par le serveur.
 - **Migration** : `migrations/025_formation.sql`, rejouable, à appliquer en production avant de déployer (`wrangler d1 execute --remote --file` ou console D1). Le numéro 024 est pris par la branche `recette-refonte`.
 - **Vue d'ensemble** : `/formation/gestion/apprenants` (`GET /api/course-learners`), une personne par carte, « À relancer » d'abord (14 jours sans visite)
 - **Tests** : `tests/backend/formation.test.ts` exécute le vrai SQL sur `node:sqlite` (Node ≥ 22.13) ; `cd frontend && npm run test:formation` joue le parcours complet (`CHROME=1` pour le Chrome installé, `SAFARI=1` pour ajouter l'iPhone)
