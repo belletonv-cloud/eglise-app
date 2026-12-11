@@ -105,7 +105,9 @@ Déployée sur Cloudflare Workers + Pages.
 - **Quiz** : corrigé par le serveur ; les bonnes réponses ne sont envoyées qu'après la réussite. Ne jamais renvoyer la colonne `quiz` brute à un apprenant.
 - **Frontend** : passer par `formationFetch` (`utils/formation.ts`), qui signale les échecs. `api` les remplace par des données fictives ou un faux succès.
 - **Migration** : `migrations/025_formation.sql`, rejouable, à appliquer en production avant de déployer (`wrangler d1 execute --remote --file` ou console D1). Le numéro 024 est pris par la branche `recette-refonte`.
-- **Tests** : `tests/backend/formation.test.ts` exécute le vrai SQL sur `node:sqlite` (Node ≥ 22.13)
+- **Vue d'ensemble** : `/formation/gestion/apprenants` (`GET /api/course-learners`), une personne par carte, « À relancer » d'abord (14 jours sans visite)
+- **Tests** : `tests/backend/formation.test.ts` exécute le vrai SQL sur `node:sqlite` (Node ≥ 22.13) ; `cd frontend && npm run test:formation` joue le parcours complet (`CHROME=1` pour le Chrome installé, `SAFARI=1` pour ajouter l'iPhone)
+- **Démo locale** : `cd frontend && npm run demo:formation`, puis http://localhost:5173/formation/gestion?demo=1. Données fictives dans `e2e-formation/demo-data.mjs`, base recréée à chaque démarrage.
 
 ## Conventions
 

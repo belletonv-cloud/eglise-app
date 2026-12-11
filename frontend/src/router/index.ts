@@ -142,6 +142,11 @@ const router = createRouter({
       component: () => import("../views/formation/CoursesAdmin.vue"),
     },
     {
+      path: "/formation/gestion/apprenants",
+      name: "formation-learners",
+      component: () => import("../views/formation/LearnersOverview.vue"),
+    },
+    {
       path: "/formation/gestion/:id(\\d+)",
       name: "formation-manage-course",
       component: () => import("../views/formation/CourseEditor.vue"),

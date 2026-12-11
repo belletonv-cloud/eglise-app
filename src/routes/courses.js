@@ -100,6 +100,24 @@ export const coursesRoutes = [
     return json({ data: rows.results });
   }),
 
+  // Vue d'ensemble : une ligne par inscription à un cours publié. Les brouillons
+  // sont exclus, personne ne peut y avancer.
+  route("GET", "/api/course-learners", async (request, env) => {
+    if (!(await canManage(request, env))) return forbidden();
+    const rows = await env.DB.prepare(
+      `SELECT e.member_id, m.first_name, m.last_name, e.course_id, c.title AS course_title,
+         e.enrolled_at, e.last_seen_at,
+         (SELECT COUNT(*) FROM course_lessons l WHERE l.course_id = c.id) AS lesson_count,
+         (SELECT COUNT(*) FROM lesson_progress p JOIN course_lessons l ON l.id = p.lesson_id
+          WHERE l.course_id = c.id AND p.member_id = e.member_id AND p.completed_at IS NOT NULL) AS done_count
+       FROM course_enrollments e
+       JOIN courses c ON c.id = e.course_id AND c.published = 1
+       JOIN members m ON m.id = e.member_id
+       ORDER BY m.first_name, m.last_name, m.id, c.title`,
+    ).all();
+    return json({ data: rows.results });
+  }),
+
   route("POST", "/api/courses", async (request, env) => {
     const member = await getMemberFromRequest(request, env);
     const body = await getBody(request);

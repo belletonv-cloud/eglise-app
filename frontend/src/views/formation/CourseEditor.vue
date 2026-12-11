@@ -69,7 +69,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import LearnersPanel from "../../components/formation/LearnersPanel.vue";
 import LessonForm from "../../components/formation/LessonForm.vue";
 import { ui } from "../../components/formation/ui";
@@ -82,7 +82,7 @@ const { t } = useI18n();
 const router = useRouter();
 const course = ref<(Course & { lessons: Lesson[] }) | null>(null);
 const form = reactive({ title: "", description: "", published: false, self_enroll: false });
-const tab = ref<"content" | "learners">("content");
+const tab = ref<"content" | "learners">(useRoute().query.onglet === "apprenants" ? "learners" : "content");
 const editing = ref<number | "new" | null>(null);
 const loading = ref(true);
 const saving = ref(false);

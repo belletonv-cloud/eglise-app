@@ -136,6 +136,17 @@ describe('parcours apprenant', () => {
 })
 
 describe('gestion', () => {
+  it("donne la vue d'ensemble des apprenants, sans les brouillons", async () => {
+    const { c, l1 } = await seed()
+    await anne('POST', `/api/member/lessons/${l1.id}/complete`)
+    const draft = (await pasteur('POST', '/api/courses', { title: 'Brouillon' })).body
+    await pasteur('POST', `/api/courses/${draft.id}/learners`, { member_ids: [2] })
+    const { data } = (await pasteur('GET', '/api/course-learners')).body
+    expect(data).toHaveLength(1)
+    expect(data[0]).toMatchObject({ member_id: 2, course_id: c.id, course_title: 'École du disciple', lesson_count: 2, done_count: 1 })
+    expect((await anne('GET', '/api/course-learners')).status).toBe(403)
+  })
+
   it('inscrit un groupe entier sans doublon et ignore un membre inconnu', async () => {
     const { c } = await seed()
     expect((await pasteur('POST', `/api/courses/${c.id}/learners`, { target_type: 'house_group', house_group_id: 7 })).body.added).toBe(1)

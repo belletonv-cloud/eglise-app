@@ -1,6 +1,9 @@
 <template>
   <div class="max-w-4xl mx-auto">
-    <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6">{{ $t("formation.manage_title") }}</h1>
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">{{ $t("formation.manage_title") }}</h1>
+      <router-link to="/formation/gestion/apprenants" :class="ui.secondary">{{ $t("formation.overview_title") }}</router-link>
+    </div>
 
     <p v-if="loading" class="text-gray-500 dark:text-gray-400">{{ $t("formation.loading") }}</p>
     <p v-else-if="error" role="alert" class="text-red-700 dark:text-red-400">{{ error }}</p>

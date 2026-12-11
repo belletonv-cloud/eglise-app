@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const authenticatedFetch = vi.fn()
 vi.mock('../utils/api', () => ({ authenticatedFetch: (...a: unknown[]) => authenticatedFetch(...a), getApiBase: () => 'http://api' }))
 
-import { errorText, formationFetch, summarize, videoSource } from '../utils/formation'
+import { errorText, formationFetch, groupLearners, summarize, videoSource } from '../utils/formation'
 import fr from '../locales/fr'
 import en from '../locales/en'
 
@@ -56,6 +56,31 @@ describe('summarize', () => {
     expect(summarize(learner(), 2, now)).toEqual({ done: 1, finished: false, percent: 50, score: 60, inactive: true })
     expect(summarize(learner({ last_seen_at: '2026-01-15 00:00:00' }), 2, now).inactive).toBe(false)
     expect(summarize(learner(), 1, now)).toMatchObject({ finished: true, inactive: false })
+  })
+})
+
+describe('groupLearners', () => {
+  const now = new Date('2026-02-01T00:00:00Z')
+  const e = (member_id: number, first_name: string, done_count: number, last_seen_at: string | null, over = {}) => ({
+    member_id, first_name, last_name: '', course_id: 1, course_title: 'C', enrolled_at: '2026-01-01 00:00:00', last_seen_at, lesson_count: 4, done_count, ...over,
+  })
+  const statuses = (...rows: ReturnType<typeof e>[]) => groupLearners(rows, now).map((p) => `${p.name}:${p.status}`)
+
+  it('place les personnes à relancer en premier', () => {
+    expect(statuses(
+      e(1, 'Fini', 4, '2026-01-02 00:00:00'), e(2, 'Actif', 2, '2026-01-31 00:00:00'),
+      e(3, 'Zoé', 1, '2026-01-10 00:00:00'), e(4, 'Élie', 0, null), e(5, 'Neuf', 0, null, { enrolled_at: '2026-01-30 00:00:00' }),
+    )).toEqual(['Élie:inactive', 'Zoé:inactive', 'Neuf:not_started', 'Actif:in_progress', 'Fini:finished'])
+  })
+
+  it('regroupe les cours d’une personne et garde le statut le plus urgent', () => {
+    const [p, ...rest] = groupLearners([e(1, 'A', 4, '2026-01-31 00:00:00'), e(1, 'A', 1, '2026-01-02 00:00:00', { course_id: 2 })], now)
+    expect(rest).toEqual([])
+    expect(p).toMatchObject({ status: 'inactive', courses: [{ status: 'finished' }, { status: 'inactive' }] })
+  })
+
+  it('ne relance personne pour un cours sans leçon', () => {
+    expect(statuses(e(1, 'A', 0, null, { lesson_count: 0 }))).toEqual(['A:not_started'])
   })
 })
 

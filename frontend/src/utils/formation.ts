@@ -125,17 +125,61 @@ export const parseUtc = (value: string) => new Date(value.replace(" ", "T") + "Z
 
 const INACTIVE_DAYS = 14;
 
+type Visit = { enrolled_at: string; last_seen_at: string | null };
+
+// Sans aucune visite, le délai court depuis l'inscription.
+const isInactive = (v: Visit, now: Date) =>
+  now.getTime() - parseUtc(v.last_seen_at ?? v.enrolled_at).getTime() > INACTIVE_DAYS * 86_400_000;
+
 // Résumé d'un apprenant pour le tableau de suivi du pasteur.
 export function summarize(learner: Learner, lessonCount: number, now = new Date()) {
   const done = learner.progress.filter((p) => p.completed_at).length;
   const scores = learner.progress.flatMap((p) => (p.best_score === null ? [] : [p.best_score]));
   const finished = lessonCount > 0 && done >= lessonCount;
-  const last = parseUtc(learner.last_seen_at ?? learner.enrolled_at);
   return {
     done,
     finished,
     percent: lessonCount ? Math.round((done / lessonCount) * 100) : 0,
     score: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null,
-    inactive: !finished && now.getTime() - last.getTime() > INACTIVE_DAYS * 86_400_000,
+    inactive: !finished && isInactive(learner, now),
   };
+}
+
+export interface Enrollment extends Visit {
+  member_id: number;
+  first_name: string;
+  last_name: string;
+  course_id: number;
+  course_title: string;
+  lesson_count: number;
+  done_count: number;
+}
+
+// Du plus urgent au moins urgent : c'est l'ordre d'affichage.
+export const LEARNER_STATUSES = ["inactive", "not_started", "in_progress", "finished"] as const;
+export type LearnerStatus = (typeof LEARNER_STATUSES)[number];
+
+export function enrollmentStatus(e: Enrollment, now = new Date()): LearnerStatus {
+  if (e.lesson_count > 0 && e.done_count >= e.lesson_count) return "finished";
+  // Un cours encore sans leçon ne peut pas être suivi : personne à relancer.
+  if (e.lesson_count > 0 && isInactive(e, now)) return "inactive";
+  return e.done_count > 0 ? "in_progress" : "not_started";
+}
+
+// Une entrée par personne, avec son statut le plus urgent, les urgences d'abord.
+export function groupLearners(enrollments: Enrollment[], now = new Date()) {
+  const people = new Map<number, { id: number; name: string; status: LearnerStatus; courses: (Enrollment & { status: LearnerStatus })[] }>();
+  const rank = (s: LearnerStatus) => LEARNER_STATUSES.indexOf(s);
+  for (const e of enrollments) {
+    const course = { ...e, status: enrollmentStatus(e, now) };
+    const person = people.get(e.member_id);
+    if (!person) {
+      const name = `${e.first_name} ${e.last_name ?? ""}`.trim();
+      people.set(e.member_id, { id: e.member_id, name, status: course.status, courses: [course] });
+      continue;
+    }
+    person.courses.push(course);
+    if (rank(course.status) < rank(person.status)) person.status = course.status;
+  }
+  return [...people.values()].sort((a, b) => rank(a.status) - rank(b.status) || a.name.localeCompare(b.name, "fr"));
 }
