@@ -1,6 +1,6 @@
 // Église App — Cloudflare Worker (API)
 import { CORS, json } from "./lib.js";
-import { requirePermission, getMemberFromRequest } from "./auth.js";
+import { requirePermission, getMemberFromRequest, hasUnverifiedEmail } from "./auth.js";
 import { rateLimit } from "./rate-limit.js";
 import { processWebhookRetries } from "./webhooks.js";
 import { selectUndigestedAccesses, formatDigestHtml, markDigested } from "./digest.js";
@@ -138,15 +138,16 @@ export default {
     }
 
     const path = new URL(request.url).pathname;
+    const isPublic = isPublicRoute(path, request.method);
+    if (!isPublic && (await hasUnverifiedEmail(request, env))) {
+      return json({ error: "email_not_verified" }, 403);
+    }
     const requiredPerm = checkRbacGuard(path, request.method);
     if (requiredPerm) {
       const guard = await requirePermission(request, env, requiredPerm);
       if (guard) return guard;
     }
-    if (
-      !isPublicRoute(path, request.method) &&
-      !(await getMemberFromRequest(request, env))
-    ) {
+    if (!isPublic && !(await getMemberFromRequest(request, env))) {
       return json({ error: "Not authenticated" }, 401);
     }
 

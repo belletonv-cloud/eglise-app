@@ -201,11 +201,12 @@ async function resolveMember(request, env) {
 
 async function resolveCredentials(request, env) {
   // Firebase ID token
-  const auth = request.headers.get('Authorization') || ''
-  if (auth.startsWith('Bearer ')) {
-    const token = auth.slice(7)
+  const token = bearerToken(request)
+  if (token) {
     const payload = await verifyFirebaseToken(token, env)
-    if (payload && payload.email) {
+    // Les membres sont reconnus par leur adresse, et l'inscription par mot de
+    // passe accepte n'importe laquelle : sans confirmation, elle ne prouve rien.
+    if (payload && payload.email && payload.email_verified === true) {
       try {
         const m = await env.DB.prepare('SELECT * FROM members WHERE email = ?').bind(payload.email).first()
         if (m) {
@@ -250,6 +251,19 @@ async function resolveCredentials(request, env) {
   }
 
   return null
+}
+
+function bearerToken(request) {
+  const auth = request.headers.get('Authorization') || ''
+  return auth.startsWith('Bearer ') ? auth.slice(7) : null
+}
+
+// Jeton Firebase valide, mais dont l'adresse n'a pas été confirmée : sert à
+// répondre « vérifie ton adresse » plutôt qu'un refus sans explication.
+export async function hasUnverifiedEmail(request, env) {
+  const token = bearerToken(request)
+  const payload = token ? await verifyFirebaseToken(token, env) : null
+  return !!payload?.email && payload.email_verified !== true
 }
 
 export async function hasPermission(request, env, permission) {

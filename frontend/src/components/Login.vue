@@ -85,9 +85,9 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
-import { loginWithEmail, loginWithGoogle } from "../stores/auth";
+import { loginWithEmail, loginWithGoogle, EmailNotVerifiedError } from "../stores/auth";
 
-const { locale } = useI18n();
+const { locale, t } = useI18n();
 const lang = ref(locale.value);
 
 const isDark = ref(localStorage.getItem("dark-mode") === "true");
@@ -112,9 +112,13 @@ const error = ref("");
 
 const handleEmailLogin = async () => {
     try {
+        error.value = "";
         await loginWithEmail(email.value, password.value);
     } catch (err: any) {
-        error.value = err.message;
+        error.value =
+            err instanceof EmailNotVerifiedError
+                ? t(err.linkSent ? "login.verify_sent" : "login.verify_not_sent")
+                : err.message;
     }
 };
 
