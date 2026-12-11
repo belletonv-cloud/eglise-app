@@ -144,12 +144,10 @@ test('le pasteur prépare un cours en brouillon puis le publie', async ({ as }, 
   await expect(learner.getByText(title)).toBeVisible()
 })
 
-test("une panne pendant le quiz se voit, sans perdre les réponses", async ({ as }, info) => {
+test("une panne pendant le quiz se voit, sans perdre les réponses", async ({ as }) => {
   const page = await as('member', '/formation')
   await page.getByRole('listitem').filter({ hasText: 'École du disciple' }).getByRole('link').click()
   await page.getByRole('navigation', { name: 'Leçons' }).getByRole('button', { name: /Le Saint-Esprit/ }).click()
-  // Déjà réussi par l'appareil précédent : refaire le quiz reste possible.
-  if (info.project.name !== 'ordinateur') await expect(page.getByText(/Quiz déjà réussi/)).toBeVisible()
   await page.getByLabel("L'amour").check()
   await page.getByLabel('Être témoins de Jésus').check()
   const submit = page.getByRole('button', { name: 'Valider mes réponses' })
@@ -166,6 +164,11 @@ test("une panne pendant le quiz se voit, sans perdre les réponses", async ({ as
   await expect(page.getByLabel("L'amour")).toBeChecked()
   await submit.click()
   await expect(page.getByText('Réussi : 100 %')).toBeVisible()
+
+  // Au retour, la réussite est rappelée et le quiz peut être refait.
+  await page.goto(page.url() + '&demo=1')
+  await expect(page.getByText('Quiz déjà réussi, meilleur score : 100 %')).toBeVisible()
+  await expect(submit).toBeVisible()
 })
 
 test('un simple membre ne peut ni gérer ni suivre les autres', async ({ as, request }) => {
