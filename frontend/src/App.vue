@@ -1014,17 +1014,13 @@ const handleLogout = async () => {
     router.push("/login");
 };
 
-onLogin(() => {
+// Seul endroit qui navigue après une connexion. Une session déjà ouverte passe
+// aussi par là au chargement : hors de /login, la page demandée reste ouverte.
+onLogin(async () => {
+    await router.isReady();
     // Never auto-redirect inside the preview iframe.
-    if (isPreviewFrame.value) return;
-
-    // Always navigate after login, even from login page
-    const dest = consumeIntendedRoute();
-    if (dest) {
-        router.push(dest);
-    } else {
-        router.push("/");
-    }
+    if (isPreviewFrame.value || route.name !== "login") return;
+    router.push(consumeIntendedRoute() ?? "/");
 });
 
 // Watcher pour réagir aux changements de persona (pour les computed comme localIsAdmin)
@@ -1052,15 +1048,6 @@ watch(
                             member.value?.role === "admin";
                     }
                 });
-            }
-            // Navigate after login (remove duplicate navigation logic)
-            if (!isPreviewFrame.value && route.name === "login") {
-                const dest = consumeIntendedRoute();
-                if (dest) {
-                    router.push(dest);
-                } else {
-                    router.push("/");
-                }
             }
         } else member.value = null;
     },
