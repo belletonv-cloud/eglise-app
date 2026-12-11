@@ -992,6 +992,8 @@ export default {
     password: "Password",
     email_button: "Sign in with Email",
     google_button: "Sign in with Google",
+    verify_sent: "Please confirm your address first: a link has just been emailed to you (check your spam folder too). Click it, then sign in again.",
+    verify_not_sent: "Your address is not confirmed yet and the link could not be sent. Try again in a few minutes.",
 },
   memberDetail: {
     back: "← Members",

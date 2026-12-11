@@ -3,6 +3,7 @@ import type { User as FirebaseUser } from "firebase/auth";
 import { auth, googleProvider, firebaseReady } from "../firebase";
 import {
   onAuthStateChanged,
+  sendEmailVerification,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -86,7 +87,9 @@ if (firebaseReady) {
       markAuthInitialized();
       return;
     }
-    if (firebaseUser) {
+    // L'API refuse les adresses non confirmées : ne pas ouvrir une session
+    // où tout échouerait (loginWithEmail envoie le lien de confirmation).
+    if (firebaseUser?.emailVerified) {
       user.value = firebaseUser;
       if (!originalUser.value) originalUser.value = firebaseUser;
       isAuthenticated.value = true;
@@ -123,13 +126,29 @@ if (firebaseReady) {
   markAuthInitialized();
 }
 
+export class EmailNotVerifiedError extends Error {
+  constructor(public linkSent: boolean) {
+    super("email_not_verified");
+  }
+}
+
 export const loginWithEmail = async (email: string, password: string) => {
   if (!firebaseReady) return;
+  const { user: signedIn } = await signInWithEmailAndPassword(
+    auth,
+    email,
+    password,
+  );
+  if (signedIn.emailVerified) return;
+  let sent = true;
   try {
-    await signInWithEmailAndPassword(auth, email, password);
-  } catch (error) {
-    throw error;
+    await sendEmailVerification(signedIn);
+  } catch (e) {
+    sent = false;
+    console.error("auth: verification email failed", e);
   }
+  await signOut(auth);
+  throw new EmailNotVerifiedError(sent);
 };
 
 export const loginWithGoogle = async () => {

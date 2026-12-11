@@ -887,6 +887,8 @@ export default {
     password: "Mot de passe",
     email_button: "Se connecter avec Email",
     google_button: "Se connecter avec Google",
+    verify_sent: "Confirme d'abord ton adresse : un lien vient de t'être envoyé par e-mail (regarde aussi les indésirables). Clique dessus, puis reconnecte-toi.",
+    verify_not_sent: "Ton adresse n'est pas encore confirmée et le lien n'a pas pu être envoyé. Réessaie dans quelques minutes.",
   },
   memberDetail: {
     back: "← Membres",
