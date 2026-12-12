@@ -57,7 +57,7 @@ test('aucune route ne plante sur des données absurdes', async ({ request }) => 
   for (const r of routes) {
     const template = r.pattern.source.replace(/^\^/, '').replace(/\$$/, '').replaceAll('\\/', '/')
     // Pas d'envoi d'e-mails ni d'appels à Planning Center depuis les tests.
-    if (/email|pco|send|sync|notify|fcm|reminder|webhooks\/.*test/.test(template)) continue
+    if (/email|pco|send|sync|notify|fcm|reminder|webhooks\/.*test|backups/.test(template)) continue
     // Tables de l'agenda créées par le dépôt du site, absentes de la base locale.
     if (/church-events|member\/events/.test(template)) continue
     for (const id of template.includes('([^/]+)') ? ids : ['']) {

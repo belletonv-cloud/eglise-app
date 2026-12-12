@@ -6,6 +6,7 @@ import { processWebhookRetries } from "./webhooks.js";
 import { selectUndigestedAccesses, formatDigestHtml, markDigested } from "./digest.js";
 import { sendFcmV1 } from "./fcm.js";
 import { logApiCall } from "./logger.js";
+import { runBackup } from "./backup.js";
 import { routes0, routes2, routes3 } from "./routes/index.js";
 
 function createRouter(routes) {
@@ -202,6 +203,14 @@ export default {
   },
 
   async scheduled(event, env) {
+    // Le dimanche : sauvegarde complète de la base (le cron passe chaque jour à 8 h UTC).
+    if (new Date(event.scheduledTime ?? Date.now()).getUTCDay() === 0) {
+      try {
+        await runBackup(env, new Date(event.scheduledTime ?? Date.now()));
+      } catch (e) {
+        console.error("Sauvegarde hebdomadaire échouée :", e);
+      }
+    }
     await processWebhookRetries(env);
 
     const apiKey = env.RESEND_API_KEY;
