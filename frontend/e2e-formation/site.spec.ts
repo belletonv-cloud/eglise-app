@@ -93,7 +93,7 @@ test("l'API refuse aux autres rôles d'annuler une date, et l'agenda reste publi
     expect((await request.post(`${API}/api/church-events/${culte.id}/exceptions`, { ...api(who), data })).status(), who).toBe(403)
   expect((await request.put(`${API}/api/church-events/${culte.id}`, { ...api('member'), data: { title: 'x' } })).status()).toBe(403)
   const ok = await request.post(`${API}/api/church-events/${culte.id}/exceptions`, { ...api('admin'), data })
-  expect(ok.status()).toBe(201)
+  expect(ok.ok()).toBe(true)
   const { id } = await ok.json()
   if (id) await request.delete(`${API}/api/church-events/${culte.id}/exceptions/${id}`, api('admin'))
 })

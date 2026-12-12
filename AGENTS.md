@@ -212,3 +212,10 @@ Final validation gaps filled:
 - Clés : `AAAA-MM-JJ/index` (résumé, écrit en dernier), `AAAA-MM-JJ/<table>/<n>` (lignes JSON gzip, paquets ≤ 8 Mo).
 - Écran admin `/admin/sauvegardes` : liste, « Sauvegarder maintenant », téléchargement JSON. Routes `/api/admin/backups` (admin seulement).
 - Ne jamais mettre d'export dans le dépôt (public). R2 n'est pas utilisé : il demande un abonnement.
+
+## Événements = agenda du site public
+
+- `frontend/src/utils/churchEvents.ts` est une COPIE de `utils/churchEvents.js` du site (vbelleton/eglise-cieux-ouverts). La page Événements l'utilise pour montrer exactement les dates du site. Si le site change ce fichier, le recopier (garder l'en-tête et `regleConnueDuSite` en bas).
+- La liste se charge avec `include_exceptions=1&size=100` (sans quoi on n'avait que les 25 plus anciens, sans exceptions).
+- Guide `/site-public` : explications + liens `https://www.cieuxouverts.bzh/admin?redirect=<page>?admin=true`. Dans le menu, visible des responsables seulement (`isLeaderRole`). Ne pas refaire l'administration du site dans l'app.
+- Tests : `frontend/e2e-formation/site.spec.ts` (agenda identique, rôles via les comptes de test, droits API).
