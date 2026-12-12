@@ -133,6 +133,7 @@ export function churchEvents() {
       exceptions: [{ exception_date: nextWeekday(0, 1), type: "cancelled", reason: "Culte commun" }] },
     { title: "Soirée Cieux Ouverts", start_date: day(-90), start_time: "20:00", repeat_period: "monthly_weekday:-1:5", source: "cieuxouverts.bzh" },
     { title: "Autel de Louange", start_date: day(-10), start_time: "19:30", repeat_period: "nweeks:4:4", source: "cieuxouverts.bzh" },
+    { title: "Rythme inconnu", start_date: day(-10), repeat_period: "yearly", source: "cieuxouverts.bzh" },
     { title: "Repas solidaire", start_date: day(12), start_time: "12:00", source: "bras-ouverts" },
     { title: "Fête de Noël", start_date: day(20), start_time: "18:00", source: "cieux-et-bras-ouverts" },
     { title: "Concert annulé", start_date: day(15), status: "cancelled", source: "cieuxouverts.bzh" },

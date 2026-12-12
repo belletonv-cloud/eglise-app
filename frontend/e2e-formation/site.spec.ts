@@ -32,6 +32,7 @@ test("les événements de l'app sont ceux de l'agenda du site", async ({ as }) =
   await expect(recurring).toContainText(await label(page, followingIso))
   // Répétition comprise comme sur le site.
   await expect(recurring).toContainText('le dernier vendredi du mois')
+  await expect(recurring).toContainText('un jeudi sur quatre')
 
   const oneTime = page.locator('div', { has: page.getByRole('heading', { name: 'Événements ponctuels' }) }).last()
   // Fiche la plus récente : l'app ne lisait que les 25 plus anciennes.
@@ -41,7 +42,8 @@ test("les événements de l'app sont ceux de l'agenda du site", async ({ as }) =
   await expect(oneTime).not.toContainText('Réunion passée')
 
   const hidden = page.getByRole('region', { name: 'Pas affiché sur le site' })
-  await expect(hidden).toContainText('Autel de Louange — répétition « nweeks:4:4 » inconnue du site')
+  await expect(hidden).toContainText('Rythme inconnu — répétition « yearly » inconnue du site')
+  await expect(hidden).not.toContainText('Autel de Louange')
   await expect(hidden).toContainText('Concert annulé — événement annulé')
   await expect(hidden).toContainText(`Culte du dimanche — date du ${await label(page, cancelled)} annulée`)
 

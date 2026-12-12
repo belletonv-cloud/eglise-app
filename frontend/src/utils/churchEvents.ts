@@ -589,5 +589,6 @@ export function regleConnueDuSite(rp) {
   return rp.split('|').filter(Boolean).every((r) =>
     r === 'week' || r === 'biweek' || r === 'month' ||
     /^(bi)?weekly:[0-6](,[0-6])*$/.test(r) ||
+    /^nweeks:\d+:[0-6](,[0-6])*$/.test(r) ||
     /^monthly_weekday:(-1|[1-5]):[0-6]$/.test(r))
 }
