@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
-import { courses, houseGroup, members, questions, team } from "./demo-data.mjs";
+import { churchEvents, courses, houseGroup, members, questions, team } from "./demo-data.mjs";
 
 const frontend = fileURLToPath(new URL("..", import.meta.url));
 const root = join(frontend, "..");
@@ -35,7 +35,9 @@ for (const f of files) {
 }
 // Présents en production, mais dans aucun de ces fichiers.
 db.exec(`ALTER TABLE members ADD COLUMN role TEXT DEFAULT 'member';
-  CREATE TABLE IF NOT EXISTS member_exceptions (id INTEGER PRIMARY KEY, member_id INTEGER, permission TEXT, granted INTEGER, created_at TEXT);`);
+  CREATE TABLE IF NOT EXISTS member_exceptions (id INTEGER PRIMARY KEY, member_id INTEGER, permission TEXT, granted INTEGER, created_at TEXT);
+  CREATE TABLE IF NOT EXISTS church_events (id INTEGER PRIMARY KEY AUTOINCREMENT, pco_id TEXT, title TEXT NOT NULL, description TEXT, location TEXT, start_date TEXT NOT NULL, start_time TEXT, end_date TEXT, end_time TEXT, color TEXT, repeat_period TEXT, image_url TEXT, rsvp_enabled INTEGER DEFAULT 0, source TEXT DEFAULT 'cieuxouverts.bzh', created_at TEXT DEFAULT (datetime('now')), status TEXT DEFAULT 'active', link TEXT DEFAULT NULL, ticket_url TEXT DEFAULT NULL, emoji TEXT DEFAULT NULL);
+  CREATE TABLE IF NOT EXISTS church_event_exceptions (id INTEGER PRIMARY KEY AUTOINCREMENT, event_id INTEGER REFERENCES church_events(id), exception_date TEXT, type TEXT NOT NULL, new_date TEXT, new_repeat_period TEXT, reason TEXT, created_at TEXT DEFAULT (datetime('now')));`);
 
 const insert = (table, row) => {
   const keys = Object.keys(row);
@@ -68,6 +70,11 @@ for (const { lesson, learner, messages } of questions) {
   const lesson_id = db.prepare("SELECT id FROM course_lessons WHERE title = ?").get(lesson).id;
   for (const [author, body, days] of messages)
     insert("lesson_messages", { lesson_id, member_id: ids[learner], author_id: ids[author], body, created_at: daysAgo(days) });
+}
+// L'agenda partagé avec le site public (table créée hors migrations en production).
+for (const { exceptions = [], ...ev } of churchEvents()) {
+  const event_id = insert("church_events", ev);
+  for (const ex of exceptions) insert("church_event_exceptions", { event_id, ...ex });
 }
 db.close();
 

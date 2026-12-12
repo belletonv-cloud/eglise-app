@@ -111,3 +111,31 @@ export const questions = [
     messages: [["thomas@demo.church", "Par quel livre me conseilles-tu de commencer ?", 27]],
   },
 ];
+
+// Agenda partagé avec le site public. Dates relatives à aujourd'hui (jour local).
+const day = (offset) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+// Prochain jour de la semaine voulu (0 = dimanche), au plus tôt dans `after` jours.
+export const nextWeekday = (weekday, after = 0) => {
+  let n = (weekday - new Date().getDay() + 7) % 7;
+  if (n < after) n += 7;
+  return day(n);
+};
+export function churchEvents() {
+  return [
+    // Une trentaine d'événements passés : l'app n'en lisait que 25, les plus anciens.
+    ...Array.from({ length: 30 }, (_, i) => ({ title: `Réunion passée ${i + 1}`, start_date: day(-400 + i), source: "cieuxouverts.bzh" })),
+    { title: "Culte du dimanche", start_date: day(-60), start_time: "10:30", repeat_period: "weekly:0", location: "Rennes", source: "cieuxouverts.bzh",
+      // Le prochain culte est annulé : ni le site ni l'app ne doivent le montrer.
+      exceptions: [{ exception_date: nextWeekday(0, 1), type: "cancelled", reason: "Culte commun" }] },
+    { title: "Soirée Cieux Ouverts", start_date: day(-90), start_time: "20:00", repeat_period: "monthly_weekday:-1:5", source: "cieuxouverts.bzh" },
+    { title: "Autel de Louange", start_date: day(-10), start_time: "19:30", repeat_period: "nweeks:4:4", source: "cieuxouverts.bzh" },
+    { title: "Repas solidaire", start_date: day(12), start_time: "12:00", source: "bras-ouverts" },
+    { title: "Fête de Noël", start_date: day(20), start_time: "18:00", source: "cieux-et-bras-ouverts" },
+    { title: "Concert annulé", start_date: day(15), status: "cancelled", source: "cieuxouverts.bzh" },
+    { title: "Lancement École du Disciple", start_date: day(30), start_time: "19:00", source: null },
+  ];
+}

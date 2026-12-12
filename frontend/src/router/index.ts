@@ -255,6 +255,11 @@ const router = createRouter({
       component: () => import("../views/KioskView.vue"),
     },
     {
+      path: "/site-public",
+      name: "site-guide",
+      component: () => import("../views/SiteGuide.vue"),
+    },
+    {
       path: "/events",
       name: "church-events",
       component: () => import("../views/ChurchEvents.vue"),

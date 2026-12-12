@@ -52,6 +52,8 @@ export function audienceOf(path: string, settings: PageSettings): Audience {
   return best ? settings[best]! : "all";
 }
 
+export const isLeaderRole = (role: string | null | undefined) => !!role && !PLAIN_ROLES.includes(role);
+
 // L'administrateur voit tout, pour pouvoir toujours défaire son réglage.
 export function canSeePage(path: string, role: string | null | undefined, settings: PageSettings): boolean {
   if (role === "admin") return true;
