@@ -83,6 +83,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
+import { showToast } from "../stores/toast";
 import { api } from "../utils/api";
 
 const props = defineProps<{ planId: number; serviceTypeId?: number | null }>();
@@ -115,8 +116,8 @@ const addFromTemplate = async () => {
             }
         }
         await load();
-    } catch {
-        /* ignore */
+    } catch (e: any) {
+        showToast(e.message, "error");
     }
 };
 
@@ -130,8 +131,8 @@ const addCustom = async () => {
         newLabel.value = "";
         newPosition.value = "";
         await load();
-    } catch {
-        /* ignore */
+    } catch (e: any) {
+        showToast(e.message, "error");
     }
 };
 
@@ -141,8 +142,8 @@ const toggle = async (item: any) => {
             done: !item.done,
         });
         Object.assign(item, updated);
-    } catch {
-        /* ignore */
+    } catch (e: any) {
+        showToast(e.message, "error");
     }
 };
 
@@ -150,8 +151,8 @@ const remove = async (item: any) => {
     try {
         await api.deletePlanChecklist(item.id);
         items.value = items.value.filter((i: any) => i.id !== item.id);
-    } catch {
-        /* ignore */
+    } catch (e: any) {
+        showToast(e.message, "error");
     }
 };
 

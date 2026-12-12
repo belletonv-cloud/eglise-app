@@ -46,6 +46,7 @@ const daysAgo = (n) => (n === null ? null : new Date(Date.now() - n * 86_400_000
 const ids = Object.fromEntries(members.map((m) => [m.email, insert("members", { ...m, membership_type: "member" })]));
 const groupId = insert("house_groups", { name: houseGroup.name });
 for (const e of houseGroup.emails) insert("group_members", { group_id: groupId, member_id: ids[e] });
+insert("service_types", { name: "Culte du dimanche" });
 const teamId = insert("teams", { name: team.name });
 for (const e of team.emails) insert("team_members", { team_id: teamId, member_id: ids[e] });
 

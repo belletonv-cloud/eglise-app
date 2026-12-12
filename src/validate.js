@@ -1,3 +1,5 @@
+import { CORS } from './lib.js'
+
 export function validate(schema, data) {
   const errors = []
   for (const [key, rules] of Object.entries(schema)) {
@@ -54,6 +56,6 @@ export function validationError(errors) {
   const msg = Array.isArray(errors) ? errors.join('; ') : errors
   return new Response(JSON.stringify({ error: msg }), {
     status: 400,
-    headers: { 'Content-Type': 'application/json' }
+    headers: { ...CORS, 'Content-Type': 'application/json' }
   })
 }

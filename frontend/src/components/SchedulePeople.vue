@@ -303,7 +303,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { api } from "../utils/api";
+import { api, rows } from "../utils/api";
 import { confirmDialog } from "../stores/confirm";
 import { useToast } from "../stores/toast";
 
@@ -438,13 +438,13 @@ async function remove(p: ScheduledPerson) {
 onMounted(async () => {
     try {
         const [membersData, teamsData, meData, planData] = await Promise.all([
-            api.getMembers(),
-            api.getTeams(),
+            api.getMembers({ size: 500 }),
+            api.getTeams({ size: 100 }),
             api.getMe(),
             api.getPlan(props.planId),
         ]);
-        members.value = membersData || [];
-        teams.value = teamsData || [];
+        members.value = rows(membersData);
+        teams.value = rows(teamsData);
         currentMemberId.value = meData?.id || null;
         planDate.value = planData?.date || null;
         planTime.value = planData?.time || null;

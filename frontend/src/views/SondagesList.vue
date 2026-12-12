@@ -93,7 +93,7 @@ const vote = async (poll: any, opt: any) => {
   }
   if (poll.my_votes?.includes(opt.id)) {
     try {
-      await api.deleteVote(poll.id)
+      await api.deleteVote(poll.id, { option_id: opt.id })
       poll.my_votes = poll.my_votes.filter((v: number) => v !== opt.id)
       showToast(t('polls.vote_removed'))
     } catch (e: any) {
@@ -101,7 +101,7 @@ const vote = async (poll: any, opt: any) => {
     }
   } else {
     try {
-      await api.createVote(poll.id, opt.id)
+      await api.createVote(poll.id, { option_id: opt.id })
       poll.my_votes = [...(poll.my_votes || []), opt.id]
       showToast(t('polls.vote_saved'))
     } catch (e: any) {
@@ -118,7 +118,7 @@ const createPoll = async () => {
     })
     const options = form.value.optionsText.split('\n').filter(l => l.trim())
     for (const label of options) {
-      await api.createPollOption(poll.id, label.trim())
+      await api.createPollOption(poll.id, { label: label.trim() })
     }
     showCreate.value = false
     form.value = { question: '', max_votes: 1, optionsText: '' }

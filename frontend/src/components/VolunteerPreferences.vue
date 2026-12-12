@@ -69,7 +69,7 @@ async function save() {
     await api.updateVolunteerPreferences(props.memberId, {
       max_services_per_month: form.value.max_services_per_month,
       notes: form.value.notes,
-      unavailable_dates: JSON.stringify(form.value.unavailable_dates.filter(d => d.trim())),
+      unavailable_dates: form.value.unavailable_dates.filter(d => d.trim()),
     })
     saved.value = true
     setTimeout(() => saved.value = false, 2000)

@@ -442,7 +442,7 @@ const rbacForm = ref({
 });
 
 async function load() {
-    { const r = await api.getMembers(); members.value = r.data ?? r; }
+    { const r = await api.getMembers({ size: 500 }); members.value = r.data ?? r; }
     { const r = await api.getMemberExceptions(); exceptions.value = r.data ?? r; }
     { const r = await api.getResourcePermissions(); resourcePerms.value = r.data ?? r; }
 }
@@ -497,7 +497,13 @@ async function removeException(id) {
 }
 
 async function updateRole(m) {
-    await api.updateMemberRole(m.id, { role: m.role });
+    try {
+        await api.updateMemberRole(m.id, { role: m.role });
+        showToast(`${m.first_name} ${m.last_name} : ${m.role}`);
+    } catch (e) {
+        showToast(e.message, "error");
+        await load(); // la liste affichait déjà le nouveau rôle
+    }
 }
 
 async function addResourcePermission() {
@@ -505,7 +511,7 @@ async function addResourcePermission() {
     await api.createResourcePermission({
         member_id: Number(rbacForm.value.member_id),
         resource_type: rbacForm.value.resource_type,
-        resource_id: Number(rbacForm.value.resource_id),
+        resource_id: String(rbacForm.value.resource_id),
         permission: rbacForm.value.permission,
         granted: true,
     });

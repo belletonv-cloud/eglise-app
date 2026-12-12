@@ -68,7 +68,7 @@ export function useCheckins() {
     isLoading.value = true
     error.value = null
     try {
-      { const r = await api.getMembers(); members.value = r.data ?? r; }
+      { const r = await api.getMembers({ size: 500 }); members.value = r.data ?? r; }
     } catch (e: any) {
       console.error('checkin error:', e)
       error.value = t('checkin.api_error')

@@ -181,7 +181,7 @@ function goNext() {
 
 const loadMembers = async () => {
   try {
-    { const r = await api.getMembers(); members.value = r.data ?? r; }
+    { const r = await api.getMembers({ size: 500 }); members.value = r.data ?? r; }
   } catch { console.warn('getMembers failed') }
 }
 onMounted(() => {

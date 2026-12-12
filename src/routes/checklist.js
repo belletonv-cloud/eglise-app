@@ -38,7 +38,7 @@ export const checklistRoutes = [
 
   route("POST", "/api/checklist-templates", async (request, env) => {
     const body = await getBody(request);
-    const ctErr = validate({ position: { required: true, type: 'integer' }, label: { required: true, type: 'string', maxLength: 200 } }, body)
+    const ctErr = validate({ position: { required: true, type: 'string', maxLength: 100 }, label: { required: true, type: 'string', maxLength: 200 } }, body)
     if (ctErr) return validationError(ctErr)
     const result = await env.DB.prepare(
       "INSERT INTO checklist_templates (service_type_id, position, label) VALUES (?, ?, ?)",
@@ -124,7 +124,7 @@ export const checklistRoutes = [
     const planId = requireId(params);
     if (!planId) return badRequest("ID invalide");
     const body = await getBody(request);
-    const pcErr = validate({ position: { required: true, type: 'integer' }, label: { required: true, type: 'string', maxLength: 200 } }, body)
+    const pcErr = validate({ position: { required: true, type: 'string', maxLength: 100 }, label: { required: true, type: 'string', maxLength: 200 } }, body)
     if (pcErr) return validationError(pcErr)
     const result = await env.DB.prepare(
       "INSERT INTO plan_checklists (plan_id, member_id, position, done, label) VALUES (?, ?, ?, 0, ?)",

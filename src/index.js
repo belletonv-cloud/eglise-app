@@ -69,8 +69,12 @@ function checkRbacGuard(path, method) {
   const memberPaths = [
     /^\/api\/arrangements\/\d+\/drawings(\/|$)/,
     /^\/api\/arrangements\/\d+\/annotations(\/|$)/,
-    /^\/api\/scheduled-people\/\d+\/status(\/|$)/,
+    /^\/api\/polls\/\d+\/vote$/,
+    /^\/api\/messages\/\d+\/read$/,
   ];
+  // Un bénévole répond à sa propre convocation : le handler vérifie que c'est
+  // la sienne, et qu'il n'en change que le statut.
+  if (method === "PUT" && /^\/api\/plans\/\d+\/scheduled-people\/\d+$/.test(path)) return null;
   for (const re of memberPaths) {
     if (re.test(path)) return null;
   }

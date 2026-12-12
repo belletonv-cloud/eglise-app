@@ -1205,6 +1205,7 @@ export default {
     create: "Create",
 },
   planTemplateDetail: {
+    not_found: "This template no longer exists, or could not be loaded.",
     back: "← Templates",
     apply: "Apply",
     delete: "Delete",

@@ -141,7 +141,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { api } from '../utils/api'
+import { api, rows } from '../utils/api'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -166,13 +166,13 @@ async function loadData() {
   try {
     const [res, tms, grps, mbrs] = await Promise.all([
       api.getResources(),
-      api.getTeams(),
+      api.getTeams({ size: 100 }),
       api.getHouseGroups(),
       api.getMembers({ size: 500 }),
     ])
     resources.value = res?.data || res || []
-    teams.value = tms || []
-    houseGroups.value = grps || []
+    teams.value = rows(tms)
+    houseGroups.value = rows(grps)
     members.value = mbrs?.data || mbrs || []
   } catch (e) { console.warn('ResourcesList: load failed', e) }
 }

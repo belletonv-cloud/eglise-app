@@ -812,6 +812,7 @@ import ConfirmDialog from "./components/ConfirmDialog.vue";
 import GlobalSearch from "./components/GlobalSearch.vue";
 import PageHelp from "./components/PageHelp.vue";
 import { stepsByPage } from "./page-help-steps";
+import { ApiError } from "./utils/api";
 import { onLogin, type AuthUser } from "./stores/auth";
 import { showToast } from "./stores/toast";
 import { useRouter } from "vue-router";
@@ -1013,17 +1014,13 @@ const handleLogout = async () => {
     router.push("/login");
 };
 
-onLogin(() => {
+// Seul endroit qui navigue après une connexion. Une session déjà ouverte passe
+// aussi par là au chargement : hors de /login, la page demandée reste ouverte.
+onLogin(async () => {
+    await router.isReady();
     // Never auto-redirect inside the preview iframe.
-    if (isPreviewFrame.value) return;
-
-    // Always navigate after login, even from login page
-    const dest = consumeIntendedRoute();
-    if (dest) {
-        router.push(dest);
-    } else {
-        router.push("/");
-    }
+    if (isPreviewFrame.value || route.name !== "login") return;
+    router.push(consumeIntendedRoute() ?? "/");
 });
 
 // Watcher pour réagir aux changements de persona (pour les computed comme localIsAdmin)
@@ -1051,15 +1048,6 @@ watch(
                             member.value?.role === "admin";
                     }
                 });
-            }
-            // Navigate after login (remove duplicate navigation logic)
-            if (!isPreviewFrame.value && route.name === "login") {
-                const dest = consumeIntendedRoute();
-                if (dest) {
-                    router.push(dest);
-                } else {
-                    router.push("/");
-                }
             }
         } else member.value = null;
     },
@@ -1198,7 +1186,10 @@ onMounted(() => {
 // Global error boundary
 onErrorCaptured((err, instance, info) => {
     console.error("Error captured:", err, info);
-    showToast("Une erreur est survenue", "error");
+    showToast(
+        err instanceof ApiError ? err.message : "Une erreur est survenue",
+        "error",
+    );
     return false;
 });
 </script>

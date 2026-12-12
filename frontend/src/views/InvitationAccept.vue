@@ -49,7 +49,7 @@ const redeem = async () => {
   const token = route.query.token as string
   try {
     const firebaseUid = user.value.uid || user.value.email || 'unknown'
-    await api.redeemInvitation(token, firebaseUid)
+    await api.redeemInvitation(token, { firebase_uid: firebaseUid })
     router.push('/mon-compte')
   } catch (e: any) {
     error.value = e.message || 'Erreur lors de la liaison du compte'
