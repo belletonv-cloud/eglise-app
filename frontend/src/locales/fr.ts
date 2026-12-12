@@ -619,6 +619,7 @@ export default {
     choose: "Sélectionner...",
   },
   menu: {
+    open: "Ouvrir le menu",
     pages: "Pages visibles",
     account: "Mon compte",
     dashboard: "Tableau de bord",

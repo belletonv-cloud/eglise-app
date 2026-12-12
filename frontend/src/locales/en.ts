@@ -743,6 +743,7 @@ export default {
     choose: "Select...",
 },
   menu: {
+    open: "Open the menu",
     pages: "Visible pages",
     account: "My Account",
     dashboard: "Dashboard",

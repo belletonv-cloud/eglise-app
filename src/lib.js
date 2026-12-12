@@ -41,6 +41,8 @@ export async function getBody(request) {
 }
 
 export function validate(rules, data) {
+  // Corps illisible (null) : chaque champ est absent.
+  if (!data || typeof data !== 'object') data = {}
   for (const [field, rule] of Object.entries(rules)) {
     const val = data[field]
     if (rule.required) {

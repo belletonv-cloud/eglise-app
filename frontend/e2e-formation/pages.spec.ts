@@ -1,7 +1,15 @@
 import { API, api, expect, test, type Page } from './fixtures'
 
 // En démo, l'app se croit toujours admin : on choisit un rôle avec le sélecteur de comptes de test.
+// Sur téléphone, le menu (et le sélecteur) est replié derrière un bouton.
+async function openMenu(page: Page) {
+  const persona = page.getByRole('button', { name: /Comptes de test/ })
+  // Le menu glisse en s'ouvrant : on laisse à l'animation le temps de finir.
+  const shown = await expect(persona).toBeInViewport({ timeout: 1500 }).then(() => true, () => false)
+  if (!shown) await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
+}
 async function become(page: Page, label: string) {
+  await openMenu(page)
   await page.getByRole('button', { name: /Comptes de test/ }).click()
   await page.getByRole('button', { name: new RegExp(`^${label} `) }).click()
 }
@@ -20,6 +28,7 @@ test("l'admin réserve des pages, et chacun ne voit que les siennes", async ({ a
   await expect(page.getByText('Choix enregistré')).toBeVisible()
 
   const menu = page.getByRole('navigation').first()
+  await openMenu(page)
   // L'admin voit toujours tout.
   await expect(menu.getByRole('link', { name: /Chants/ })).toBeVisible()
 
