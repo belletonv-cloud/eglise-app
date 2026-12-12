@@ -4,9 +4,15 @@
       <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">{{ $t('churchEvents.title') }}</h1>
     </div>
 
-    <div class="flex gap-2 mb-4">
-      <button @click="filter = 'all'" class="px-3 py-1.5 rounded-lg text-sm" :class="filter === 'all' ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'">{{ $t('churchEvents.all') }}</button>
-      <button @click="filter = 'cieuxouverts.bzh'" class="px-3 py-1.5 rounded-lg text-sm" :class="filter === 'cieuxouverts.bzh' ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'">Cieux Ouverts</button>
+    <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">
+      {{ $t('churchEvents.same_as_site') }}
+      <a :href="SITE_URL + '/agenda'" target="_blank" rel="noopener" class="text-blue-700 dark:text-blue-400 underline">{{ $t('churchEvents.see_on_site') }} ↗</a>
+      ·
+      <router-link to="/site-public" class="text-blue-700 dark:text-blue-400 underline">{{ $t('churchEvents.how_to_edit') }}</router-link>
+    </p>
+
+    <div class="flex gap-2 mb-4" role="group" :aria-label="$t('churchEvents.which_site')">
+      <button v-for="a in AGENDAS" :key="a.id" type="button" @click="agenda = a.id" :aria-pressed="agenda === a.id" class="px-3 py-1.5 rounded-lg text-sm" :class="agenda === a.id ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'">{{ a.label }}</button>
     </div>
 
     <div v-if="loading" class="text-center py-12 text-gray-500 dark:text-gray-400 dark:text-gray-500">{{ $t('loading') }}</div>
@@ -22,7 +28,7 @@
               <div class="flex items-start justify-between">
                 <h3 class="font-bold text-gray-800 dark:text-gray-100 text-sm flex-1">{{ ev.title }}</h3>
                 <button @click="openParticipants(ev.originalId, ev.date, ev.title)" class="ml-1 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer" :title="$t('eventParticipants.title')">👥</button>
-                <button @click="openActions(ev)" class="ml-1 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer">⚙️</button>
+                <button v-if="canManageMembers" type="button" :aria-label="$t('churchEvents.actions_for', { title: ev.title, date: ev.dateLabel })" @click="openActions(ev)" class="ml-1 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer">⚙️</button>
               </div>
               <div class="flex items-center gap-2 mt-1 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">
                 <span>📆 {{ ev.dateLabel }}</span>
@@ -57,7 +63,7 @@
               <div class="flex items-start justify-between">
                 <h3 class="font-bold text-gray-800 dark:text-gray-100 text-sm flex-1">{{ ev.title }}</h3>
                 <button @click="openParticipants(ev.id, null, ev.title)" class="ml-1 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer" :title="$t('eventParticipants.title')">👥</button>
-                <button @click="openOneTimeActions(ev)" class="ml-1 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer">⚙️</button>
+                <button v-if="canManageMembers" type="button" :aria-label="$t('churchEvents.actions_for', { title: ev.title, date: formatDate(ev.start_date) })" @click="openOneTimeActions(ev)" class="ml-1 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer">⚙️</button>
               </div>
               <div class="flex items-center gap-2 mt-1 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">
                 <span>📆 {{ formatDate(ev.start_date) }}</span>
@@ -73,6 +79,15 @@
         </div>
       </div>
     </div>
+
+    <!-- Ce que le site n'affiche pas -->
+    <section v-if="!loading && hiddenFromSite.length" class="mt-6 bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-200 dark:border-amber-800 p-4" aria-labelledby="hidden-from-site">
+      <h2 id="hidden-from-site" class="text-lg font-bold text-gray-800 dark:text-gray-100 mb-1">{{ $t('churchEvents.hidden_title') }}</h2>
+      <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">{{ $t('churchEvents.hidden_intro') }}</p>
+      <ul class="space-y-1 text-sm text-gray-800 dark:text-gray-200">
+        <li v-for="h in hiddenFromSite" :key="h.key"><strong>{{ h.title }}</strong> — {{ h.why }}</li>
+      </ul>
+    </section>
 
     <!-- Modal actions récurrent -->
     <div v-if="showActionsModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" @click.self="showActionsModal = false">
@@ -196,12 +211,15 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../utils/api'
 import { showToast } from '../stores/toast'
+import { SITE_URL } from '../utils/site'
+import { canManageMembers } from '../stores/member'
+import { AGENDA_BRAS_OUVERTS, AGENDA_CIEUX_OUVERTS, agendaDe, buildEventList, isoDay, lastDay, libelleRecurrence, regleConnueDuSite, visibleSur } from '../utils/churchEvents'
 
 const { t, locale } = useI18n()
 
 const items = ref<any[]>([])
 const loading = ref(true)
-const filter = ref('all')
+const agenda = ref(AGENDA_CIEUX_OUVERTS)
 
 const showActionsModal = ref(false)
 const showOneTimeActionsModal = ref(false)
@@ -210,155 +228,73 @@ const selectedOneTime = ref<any>(null)
 const actionForm = ref({ repeat_period: 'week', cancelDate: '', moveDate: '', reason: '' })
 const oneTimeForm = ref({ newDate: '', reason: '' })
 
-const filtered = computed(() => {
-  if (filter.value === 'all') return items.value
-  return items.value.filter(i => i.source === filter.value)
-})
 
-function dayOfWeek(date: Date): number {
-  const d = date.getDay()
-  return d === 0 ? 6 : d - 1
+const AGENDAS = [
+  { id: AGENDA_CIEUX_OUVERTS, label: 'Site Cieux Ouverts' },
+  { id: AGENDA_BRAS_OUVERTS, label: 'Site Bras Ouverts' },
+]
+
+// Mêmes dates que l'agenda du site : même calcul (utils/churchEvents.ts, copié du site).
+const occurrences = computed(() => buildEventList(items.value, { agenda: agenda.value }))
+const byId = computed(() => new Map(items.value.map((e: any) => [e.id, e])))
+
+function movedFrom(ev: any, date: string): string | null {
+  const ex = (ev?.exceptions || []).find((x: any) => x.type === 'moved' && x.new_date === date)
+  return ex?.exception_date || null
 }
 
-function weekOfMonth(date: Date): number {
-  const first = new Date(date.getFullYear(), date.getMonth(), 1)
-  const day = date.getDate()
-  const dow = dayOfWeek(first)
-  return Math.ceil((day + dow) / 7)
-}
-
-function isLastWeekOfMonth(date: Date): boolean {
-  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 7)
-  return next.getMonth() !== date.getMonth()
-}
-
-function dayNameFr(dow: number): string {
-  return (['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][dow]) || ''
-}
-
-function ordinalFr(n: number): string {
-  const map: Record<number, string> = { 1: '1er', 2: '2e', 3: '3e', 4: '4e', 5: '5e' }
-  return map[n] || `${n}e`
-}
-
-function isCancelled(eventId: number, date: string): boolean {
-  const ev = items.value.find(e => e.id === eventId)
-  if (!ev?.exceptions) return false
-  return ev.exceptions.some((ex: any) => ex.exception_date === date && ex.type === 'cancelled')
-}
-
-function getMovedTo(eventId: number, date: string): string | null {
-  const ev = items.value.find(e => e.id === eventId)
-  if (!ev?.exceptions) return null
-  const ex = ev.exceptions.find((e: any) => e.exception_date === date && e.type === 'moved')
-  return ex?.new_date || null
-}
-
-function generateRecurringDates(ev: any, count: number = 6): any[] {
-  const start = new Date(ev.start_date + 'T00:00:00')
-  const results: any[] = []
-  const now = new Date()
-  now.setHours(0, 0, 0, 0)
-
-  if (ev.repeat_period === 'week') {
-    let d = new Date(start)
-    while (results.length < count) {
-      if (d >= now) {
-        const dateStr = d.toISOString().slice(0, 10)
-        results.push({
-          originalId: ev.id,
-          title: ev.title,
-          date: dateStr,
-          dateLabel: formatDate(dateStr),
-          startTime: ev.start_time,
-          location: ev.location,
-          ruleLabel: `Chaque ${dayNameFr(dayOfWeek(d))}`,
-          image_url: ev.image_url,
-          cancelled: isCancelled(ev.id, dateStr),
-          moved: !!getMovedTo(ev.id, dateStr),
-          movedTo: getMovedTo(ev.id, dateStr) ? formatDate(getMovedTo(ev.id, dateStr)!) : null,
-        })
+const recurring = computed(() =>
+  occurrences.value
+    .filter((o: any) => o.repeat_period)
+    .slice(0, 24)
+    .map((o: any) => {
+      const date = isoDay(o.date)
+      const from = movedFrom(byId.value.get(o.id), date)
+      return {
+        originalId: o.id,
+        title: o.titre,
+        date,
+        dateLabel: formatDate(date),
+        startTime: o.heure,
+        location: o.lieu,
+        ruleLabel: libelleRecurrence(o) || o.repeat_period,
+        image_url: o.image_url,
+        cancelled: false,
+        moved: !!from,
+        movedTo: from ? `${formatDate(date)} (${t('churchEvents.planned_on')} ${formatDate(from)})` : null,
       }
-      d.setDate(d.getDate() + 7)
-    }
-  } else if (ev.repeat_period === 'month') {
-    const dow = dayOfWeek(start)
-    const wom = weekOfMonth(start)
-    const last = isLastWeekOfMonth(start)
-    let year = start.getFullYear()
-    let month = start.getMonth()
+    }),
+)
 
-    while (results.length < count) {
-      let targetDate: Date | null = null
+const oneTime = computed(() =>
+  occurrences.value
+    .filter((o: any) => !o.repeat_period)
+    .map((o: any) => byId.value.get(o.id))
+    .filter(Boolean),
+)
 
-      if (last) {
-        const lastDay = new Date(year, month + 1, 0).getDate()
-        for (let day = lastDay; day >= 1; day--) {
-          const candidate = new Date(year, month, day)
-          if (dayOfWeek(candidate) === dow && isLastWeekOfMonth(candidate)) {
-            targetDate = candidate
-            break
-          }
-        }
-      } else {
-        let found = 0
-        for (let day = 1; day <= 31; day++) {
-          const candidate = new Date(year, month, day)
-          if (candidate.getMonth() !== month) break
-          if (dayOfWeek(candidate) === dow) {
-            found++
-            if (found === wom) {
-              targetDate = candidate
-              break
-            }
-          }
+// Fiches de cet agenda que le site ne montre pas (et pourquoi), pour ne pas les croire publiées.
+const hiddenFromSite = computed(() => {
+  const today = isoDay(new Date())
+  const out: { key: string; title: string; why: string }[] = []
+  for (const ev of items.value as any[]) {
+    if (!visibleSur(agendaDe(ev), agenda.value)) continue
+    if (ev.status === 'cancelled' && (lastDay(ev) === null || isoDay(lastDay(ev)) >= today)) {
+      out.push({ key: `c${ev.id}`, title: ev.title, why: t('churchEvents.hidden_cancelled') })
+    } else if (ev.repeat_period && !regleConnueDuSite(ev.repeat_period)) {
+      out.push({ key: `r${ev.id}`, title: ev.title, why: t('churchEvents.hidden_rule', { rule: ev.repeat_period }) })
+    } else if (ev.repeat_period && ev.status !== 'cancelled') {
+      for (const ex of ev.exceptions || []) {
+        if (ex.type === 'cancelled' && ex.exception_date >= today) {
+          out.push({ key: `x${ex.id ?? ev.id + ex.exception_date}`, title: ev.title, why: t('churchEvents.hidden_occurrence', { date: formatDate(ex.exception_date) }) })
         }
       }
-
-      if (targetDate && targetDate >= now) {
-        const dateStr = targetDate.toISOString().slice(0, 10)
-        results.push({
-          originalId: ev.id,
-          title: ev.title,
-          date: dateStr,
-          dateLabel: formatDate(dateStr),
-          startTime: ev.start_time,
-          location: ev.location,
-          ruleLabel: last ? `Dernier ${dayNameFr(dow)} du mois` : `${ordinalFr(wom)} ${dayNameFr(dow)} du mois`,
-          image_url: ev.image_url,
-          cancelled: isCancelled(ev.id, dateStr),
-          moved: !!getMovedTo(ev.id, dateStr),
-          movedTo: getMovedTo(ev.id, dateStr) ? formatDate(getMovedTo(ev.id, dateStr)!) : null,
-        })
-      }
-
-      month++
-      if (month > 11) { month = 0; year++ }
     }
   }
-
-  return results
-}
-
-const recurring = computed(() => {
-  const all: any[] = []
-  for (const ev of filtered.value) {
-    if (ev.repeat_period && ev.status !== 'cancelled') {
-      all.push(...generateRecurringDates(ev))
-    }
-  }
-  all.sort((a, b) => a.date.localeCompare(b.date))
-  return all.slice(0, 18)
+  return out
 })
 
-const oneTime = computed(() => {
-  const now = new Date().toISOString().slice(0, 10)
-  return filtered.value
-    .filter(ev => (!ev.repeat_period || ev.status === 'cancelled') && ev.start_date >= now)
-    .sort((a, b) => a.start_date.localeCompare(b.start_date))
-})
-
-const formatDate = (d: string) => d ? new Date(d).toLocaleDateString(locale.value === 'fr' ? 'fr-FR' : 'en-US', { weekday: 'short', day: 'numeric', month: 'short' }) : ''
+const formatDate = (d: string) => d ? new Date(d + 'T00:00:00').toLocaleDateString(locale.value === 'fr' ? 'fr-FR' : 'en-US', { weekday: 'short', day: 'numeric', month: 'short' }) : ''
 
 async function openActions(ev: any) {
   selectedEvent.value = ev
@@ -423,8 +359,8 @@ async function moveOneTime() {
 
 const load = async () => {
   try {
-    const r = await api.getChurchEvents()
-    items.value = r.data ?? r
+    const r = await api.getChurchEvents({ include_exceptions: 1, size: 100 })
+    items.value = Array.isArray(r) ? r : (r?.data ?? [])
   } catch (e) { console.warn('ChurchEvents: failed to load events', e) }
   try {
     const s = await api.getEventParticipantsSummary()
