@@ -4,7 +4,8 @@ import { createRequire } from 'node:module'
 import worker from '../../src/index.js'
 
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite')
-const migration = readFileSync(new URL('../../migrations/025_formation.sql', import.meta.url), 'utf8')
+const migration = ['025_formation', '026_formation_messages']
+  .map((f) => readFileSync(new URL(`../../migrations/${f}.sql`, import.meta.url), 'utf8')).join('\n')
 
 // D1 remplacé par un vrai SQLite en mémoire : le SQL et la migration sont exercés.
 function createEnv() {
@@ -186,5 +187,66 @@ describe('gestion', () => {
     expect((await pasteur('DELETE', `/api/courses/${c.id}`)).status).toBe(200)
     for (const t of ['courses', 'course_lessons', 'course_enrollments', 'lesson_progress'])
       expect(((await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first()) as any).n, t).toBe(0)
+  })
+})
+
+describe('questions', () => {
+  it("va de l'apprenant au pasteur, et la réponse revient comme non lue", async () => {
+    const { l1 } = await seed()
+    const mine = `/api/member/lessons/${l1.id}/messages`
+    expect((await anne('POST', mine, { body: '  Faut-il tout lire ?  ' })).status).toBe(201)
+
+    const before = (await pasteur('GET', '/api/course-messages')).body
+    expect(before.waiting).toBe(1)
+    expect(before.data[0]).toMatchObject({ first_name: 'Anne', lesson_title: 'L1', waiting: true, messages: [{ body: 'Faut-il tout lire ?', from_learner: true }] })
+    expect((await anne('GET', '/api/member/course-replies')).body.data).toEqual([])
+
+    expect((await pasteur('POST', `/api/course-lessons/${l1.id}/messages`, { member_id: 2, body: 'Commence par le chapitre 2.' })).status).toBe(201)
+    expect((await pasteur('GET', '/api/course-messages')).body.waiting).toBe(0)
+    expect((await anne('GET', '/api/member/course-replies')).body.data).toMatchObject([{ lesson_id: l1.id }])
+
+    expect((await anne('GET', mine)).body.data).toMatchObject([{ mine: true }, { mine: false, author: 'Paul', body: 'Commence par le chapitre 2.' }])
+    expect((await anne('GET', '/api/member/course-replies')).body.data).toEqual([])
+  })
+
+  it("ne montre jamais le fil d'un autre apprenant", async () => {
+    const { c, l1 } = await seed()
+    await pasteur('POST', `/api/courses/${c.id}/learners`, { member_ids: [3] })
+    await anne('POST', `/api/member/lessons/${l1.id}/messages`, { body: 'Question personnelle' })
+    expect((await marc('GET', `/api/member/lessons/${l1.id}/messages`)).body.data).toEqual([])
+    expect((await marc('GET', '/api/course-messages')).status).toBe(403)
+    expect((await marc('POST', `/api/course-lessons/${l1.id}/messages`, { member_id: 2, body: 'x' })).status).toBe(403)
+  })
+
+  it('refuse un non-inscrit, un message vide ou trop long, et une réponse sans question', async () => {
+    const { l1 } = await seed()
+    const mine = `/api/member/lessons/${l1.id}/messages`
+    expect((await marc('POST', mine, { body: 'Bonjour' })).status).toBe(404)
+    expect((await marc('GET', mine)).status).toBe(404)
+    for (const body of ['   ', 'a'.repeat(2001), 12]) expect((await anne('POST', mine, { body })).status).toBe(400)
+    expect((await pasteur('POST', `/api/course-lessons/${l1.id}/messages`, { member_id: 2, body: 'Bonjour' })).status).toBe(404)
+  })
+
+  it('disparaît avec la leçon', async () => {
+    const { l1 } = await seed()
+    await anne('POST', `/api/member/lessons/${l1.id}/messages`, { body: 'Bonjour' })
+    expect((await pasteur('DELETE', `/api/course-lessons/${l1.id}`)).status).toBe(200)
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM lesson_messages').first() as any).n).toBe(0)
+  })
+
+  it("suit l'export et l'effacement des données personnelles", async () => {
+    for (const col of ['phone', 'birth_date', 'notes', 'pco_id', 'pco_updated_at', 'consent_data_sharing', 'consent_photo', 'consent_communication', 'gdpr_erased_at', 'gdpr_data_exported_at'])
+      await env.DB.prepare(`ALTER TABLE members ADD COLUMN ${col}`).run()
+    for (const sql of [
+      "INSERT INTO members (id, first_name, email, role) VALUES (5, 'Ada', 'admin@t.fr', 'admin')",
+      'ALTER TABLE team_members ADD COLUMN position', 'CREATE TABLE teams (id, name)',
+      'CREATE TABLE attendances (member_id, plan_id, status, created_at)', 'CREATE TABLE communication_preferences (member_id)',
+      'CREATE TABLE plans (id, date, time, service_type_id)', 'CREATE TABLE service_types (id, name)', 'CREATE TABLE scheduled_people (plan_id, member_id, status)',
+    ]) await env.DB.prepare(sql).run()
+    const { l1 } = await seed()
+    await anne('POST', `/api/member/lessons/${l1.id}/messages`, { body: 'Question personnelle' })
+    expect((await anne('GET', '/api/members/2/gdpr-export')).body.lesson_messages).toMatchObject([{ lesson: 'L1', body: 'Question personnelle' }])
+    expect((await as('admin@t.fr')('POST', '/api/members/2/gdpr-erase')).status).toBe(200)
+    expect((await pasteur('GET', '/api/course-messages')).body.data).toEqual([])
   })
 })

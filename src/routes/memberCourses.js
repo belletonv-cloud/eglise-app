@@ -1,7 +1,7 @@
 import { route } from "../routes.js";
 import { json, getBody, badRequest, requireId } from "../lib.js";
 import { getMemberFromRequest } from "../auth.js";
-import { parseQuiz, gradeQuiz } from "../courses.js";
+import { parseQuiz, gradeQuiz, messageText, MESSAGE_ERROR } from "../courses.js";
 
 // ========================================
 // FORMATION — vue apprenant (/api/member/*)
@@ -91,6 +91,7 @@ export const memberCoursesRoutes = [
       .run();
     return json({
       ...course,
+      learner: `${member.first_name} ${member.last_name ?? ""}`.trim(), // nom de l'attestation
       lessons: lessons.results.map((l) => ({
         ...l,
         attempts: l.attempts || 0,
@@ -155,5 +156,61 @@ export const memberCoursesRoutes = [
         passed ? { ok, answer: quiz[i].answer, explanation: quiz[i].explanation } : { ok },
       ),
     });
+  }),
+
+  // ---------- Questions ----------
+  // Un membre ne lit et n'écrit que dans son propre fil.
+  route("GET", "/api/member/lessons/:id/messages", async (request, env, params) => {
+    const member = await getMemberFromRequest(request, env);
+    if (!member) return unauthenticated();
+    const id = requireId(params);
+    if (!id) return badRequest("ID invalide");
+    if (!(await accessibleLesson(env, id, member.id))) return json({ error: "Leçon introuvable" }, 404);
+    const rows = await env.DB.prepare(
+      `SELECT lm.id, lm.body, lm.created_at, (lm.author_id IS lm.member_id) AS mine, a.first_name AS author
+       FROM lesson_messages lm LEFT JOIN members a ON a.id = lm.author_id
+       WHERE lm.lesson_id = ? AND lm.member_id = ? ORDER BY lm.id`,
+    )
+      .bind(id, member.id)
+      .all();
+    await env.DB.prepare(
+      `UPDATE lesson_messages SET read_at = datetime('now')
+       WHERE lesson_id = ? AND member_id = ? AND read_at IS NULL AND author_id IS NOT member_id`,
+    )
+      .bind(id, member.id)
+      .run();
+    return json({ data: rows.results.map((r) => ({ ...r, mine: !!r.mine })) });
+  }),
+
+  route("POST", "/api/member/lessons/:id/messages", async (request, env, params) => {
+    const member = await getMemberFromRequest(request, env);
+    if (!member) return unauthenticated();
+    const id = requireId(params);
+    if (!id) return badRequest("ID invalide");
+    const text = messageText(await getBody(request));
+    if (!text) return badRequest(MESSAGE_ERROR);
+    if (!(await accessibleLesson(env, id, member.id))) return json({ error: "Leçon introuvable" }, 404);
+    await env.DB.prepare("INSERT INTO lesson_messages (lesson_id, member_id, author_id, body) VALUES (?, ?, ?, ?)")
+      .bind(id, member.id, member.id, text)
+      .run();
+    return json({ success: true }, 201);
+  }),
+
+  // Réponses pas encore lues, une ligne par leçon.
+  route("GET", "/api/member/course-replies", async (request, env) => {
+    const member = await getMemberFromRequest(request, env);
+    if (!member) return unauthenticated();
+    const rows = await env.DB.prepare(
+      `SELECT l.id AS lesson_id, l.title AS lesson_title, l.course_id
+       FROM lesson_messages lm
+       JOIN course_lessons l ON l.id = lm.lesson_id
+       JOIN courses c ON c.id = l.course_id AND c.published = 1
+       JOIN course_enrollments e ON e.course_id = c.id AND e.member_id = lm.member_id
+       WHERE lm.member_id = ? AND lm.read_at IS NULL AND lm.author_id IS NOT lm.member_id
+       GROUP BY l.id ORDER BY MAX(lm.id) DESC`,
+    )
+      .bind(member.id)
+      .all();
+    return json({ data: rows.results });
   }),
 ];

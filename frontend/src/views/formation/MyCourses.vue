@@ -5,6 +5,7 @@
     <p v-if="loading" class="text-gray-500 dark:text-gray-400">{{ $t("formation.loading") }}</p>
     <p v-else-if="error" role="alert" class="text-red-700 dark:text-red-400">{{ error }}</p>
     <template v-else>
+      <NewReplies class="mb-6" />
       <p v-if="!mine.length" class="text-gray-600 dark:text-gray-300">{{ $t("formation.my_empty") }}</p>
       <ul class="grid gap-4 md:grid-cols-2">
         <li v-for="c in mine" :key="c.id" :class="card">
@@ -36,18 +37,10 @@
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
+import NewReplies from "../../components/formation/NewReplies.vue";
 import ProgressBar from "../../components/formation/ProgressBar.vue";
 import { showToast } from "../../stores/toast";
-import { errorText, formationFetch } from "../../utils/formation";
-
-interface MyCourse {
-  id: number;
-  title: string;
-  description: string | null;
-  enrolled: boolean;
-  lesson_count: number;
-  done_count: number;
-}
+import { errorText, formationFetch, type MyCourse } from "../../utils/formation";
 
 const card = "flex flex-col gap-3 p-5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800";
 const button = "self-start px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50 cursor-pointer";

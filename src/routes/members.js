@@ -271,6 +271,10 @@ export const membersRoutes = [
     const commPrefs = await env.DB.prepare(
       "SELECT * FROM communication_preferences WHERE member_id = ?",
     ).bind(id).first();
+    const lessonMessages = await env.DB.prepare(
+      `SELECT l.title AS lesson, lm.body, lm.created_at FROM lesson_messages lm
+       JOIN course_lessons l ON l.id = lm.lesson_id WHERE lm.author_id = ? ORDER BY lm.id`,
+    ).bind(id).all();
     const exportData = {
       exported_at: new Date().toISOString(),
       member: {
@@ -293,6 +297,7 @@ export const membersRoutes = [
       attendances: attendances.results,
       scheduled_services: scheduled.results,
       communication_preferences: commPrefs || null,
+      lesson_messages: lessonMessages.results,
     };
     // Mark export timestamp
     await env.DB.prepare(
@@ -318,6 +323,9 @@ export const membersRoutes = [
     if (!member) return json({ error: "Not found" }, 404);
     if (member.gdpr_erased_at)
       return json({ error: "Already erased" }, 400);
+    // Ses échanges de formation, souvent personnels. Avant l'anonymisation : en
+    // cas d'échec, la demande peut être relancée.
+    await env.DB.prepare("DELETE FROM lesson_messages WHERE member_id = ?").bind(id).run();
     // Anonymize member data (keep ID for referential integrity)
     const now = new Date().toISOString();
     await env.DB.prepare(`

@@ -25,7 +25,13 @@
       <p v-if="!visible.length" class="text-gray-600 dark:text-gray-300">{{ $t("formation.no_match") }}</p>
       <ul class="space-y-3">
         <li v-for="p in visible" :key="p.id" :class="ui.card">
-          <h2 class="font-semibold text-gray-800 dark:text-gray-100">{{ p.name }}</h2>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-semibold text-gray-800 dark:text-gray-100">{{ p.name }}</h2>
+            <template v-if="p.status === 'inactive'">
+              <a v-if="p.email" :href="reminder(p)" :class="ui.secondary">{{ $t("formation.remind") }}</a>
+              <span v-else class="text-xs text-gray-500 dark:text-gray-400">{{ $t("formation.no_email") }}</span>
+            </template>
+          </div>
           <ul class="mt-3 space-y-3">
             <li v-for="c in p.courses" :key="c.course_id" class="grid gap-x-4 gap-y-1 sm:grid-cols-[1fr_14rem] items-center">
               <div class="flex flex-wrap items-center gap-2 min-w-0">
@@ -49,7 +55,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import ProgressBar from "../../components/formation/ProgressBar.vue";
 import { ui } from "../../components/formation/ui";
-import { errorText, formationFetch, groupLearners, LEARNER_STATUSES, parseUtc, type LearnerStatus } from "../../utils/formation";
+import { errorText, formationFetch, groupLearners, LEARNER_STATUSES, mailto, parseUtc, type LearnerStatus } from "../../utils/formation";
 
 const badge: Record<LearnerStatus, string> = {
   inactive: "bg-amber-100 text-amber-900",
@@ -84,6 +90,22 @@ const visible = computed(() =>
 
 const date = (value: string) =>
   parseUtc(value).toLocaleDateString(locale.value, { day: "numeric", month: "short", year: "numeric" });
+
+function reminder(p: (typeof people.value)[number]) {
+  const course = p.courses.find((c) => c.status === "inactive")!;
+  const started = course.done_count > 0 ? "started" : "not_started";
+  return mailto(
+    p.email!,
+    t("formation.remind_subject", { course: course.course_title }),
+    t(`formation.remind_body_${started}`, {
+      name: p.first_name,
+      course: course.course_title,
+      done: course.done_count,
+      total: course.lesson_count,
+      link: `${window.location.origin}/formation/${course.course_id}`,
+    }),
+  );
+}
 
 onMounted(async () => {
   try {

@@ -3,6 +3,7 @@
         <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6">
             {{ $t("dashboard.title") }}
         </h1>
+        <ContinueCourse class="mb-6" />
 
         <div v-if="loading" class="text-center py-12 text-gray-500 dark:text-gray-400 dark:text-gray-500">
             {{ $t("loading") }}
@@ -173,6 +174,7 @@
 import { ref, computed, onMounted, inject, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
+import ContinueCourse from "../components/formation/ContinueCourse.vue";
 import { api } from "../utils/api";
 
 const route = useRoute();

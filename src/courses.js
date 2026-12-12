@@ -31,6 +31,13 @@ export function normalizeQuiz(input) {
   return { quiz };
 }
 
+// Texte d'un message, ou null s'il est vide ou trop long.
+export function messageText(body) {
+  const text = typeof body?.body === "string" ? body.body.trim() : "";
+  return text && text.length <= 2000 ? text : null;
+}
+export const MESSAGE_ERROR = "Écris un message de 2 000 caractères au maximum";
+
 export function parseQuiz(raw) {
   if (!raw) return [];
   try {

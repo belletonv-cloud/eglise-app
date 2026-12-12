@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const authenticatedFetch = vi.fn()
 vi.mock('../utils/api', () => ({ authenticatedFetch: (...a: unknown[]) => authenticatedFetch(...a), getApiBase: () => 'http://api' }))
 
-import { errorText, formationFetch, groupLearners, summarize, videoSource } from '../utils/formation'
+import { errorText, formationFetch, groupLearners, summarize, videoSource, courseToContinue, mailto } from '../utils/formation'
 import fr from '../locales/fr'
 import en from '../locales/en'
 
@@ -86,4 +86,23 @@ describe('groupLearners', () => {
 
 it('les textes existent dans les deux langues', () => {
   expect(Object.keys((en as any).formation)).toEqual(Object.keys((fr as any).formation))
+})
+
+describe("reprise depuis l'accueil", () => {
+  const c = (id: number, done_count: number, over = {}) => ({ id, title: 'C', description: null, enrolled: true, lesson_count: 4, done_count, ...over })
+
+  it('propose le cours le plus avancé parmi ceux à finir', () => {
+    expect(courseToContinue([c(1, 0), c(2, 3), c(3, 4)])?.id).toBe(2)
+  })
+
+  it('ne propose ni un cours terminé, ni vide, ni sans inscription', () => {
+    expect(courseToContinue([c(1, 4), c(2, 0, { lesson_count: 0 }), c(3, 0, { enrolled: false })])).toBeUndefined()
+  })
+})
+
+it("prépare un e-mail dont l'adresse et le texte restent intacts", () => {
+  const url = new URL(mailto('anne+test@t.fr', 'Cours : A & B ?', 'Bonjour,\nà bientôt'))
+  expect(decodeURIComponent(url.pathname)).toBe('anne+test@t.fr')
+  expect(url.searchParams.get('subject')).toBe('Cours : A & B ?')
+  expect(url.searchParams.get('body')).toBe('Bonjour,\r\nà bientôt')
 })

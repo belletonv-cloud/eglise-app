@@ -94,3 +94,20 @@ export const courses = [
     learners: [],
   },
 ];
+
+// Un échange terminé et une question qui attend.
+export const questions = [
+  {
+    lesson: "La prière",
+    learner: "sarah@demo.church",
+    messages: [
+      ["sarah@demo.church", "Je n'arrive pas à tenir dix minutes, mon esprit part ailleurs. C'est normal ?", 4],
+      ["pasteur@demo.church", "Oui, et tu n'es pas la seule ! Essaie de prier à voix haute, ou d'écrire tes sujets.", 3],
+    ],
+  },
+  {
+    lesson: "Lire la Bible chaque jour",
+    learner: "thomas@demo.church",
+    messages: [["thomas@demo.church", "Par quel livre me conseilles-tu de commencer ?", 27]],
+  },
+];

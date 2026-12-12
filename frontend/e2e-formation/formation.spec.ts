@@ -71,6 +71,53 @@ test('un membre rejoint un cours ouvert à tous et le termine', async ({ as }, i
   await page.getByRole('button', { name: /Leçon suivante/ }).click()
   await page.getByRole('button', { name: 'Marquer comme terminée' }).click()
   await expect(page.getByText('Cours terminé')).toBeVisible()
+
+  const name = { grace: 'Grâce Mbemba', marc: 'Marc Leroy', elie: 'Élie Moreau' }[who]!
+  await page.getByRole('link', { name: 'Voir mon attestation' }).click()
+  const sheet = page.getByRole('article')
+  await expect(sheet).toContainText(name)
+  await expect(sheet).toContainText('Préparation au baptême')
+  // À l'impression, il ne reste que la feuille.
+  await page.emulateMedia({ media: 'print' })
+  await expect(sheet.getByText(name)).toBeVisible()
+  await expect(page.getByRole('button', { name: /Imprimer/ })).toBeHidden()
+})
+
+test("une question reçoit sa réponse, et l'apprenant est prévenu", async ({ as }, info) => {
+  const question = `Que veut dire « Abba » ? (${info.project.name})`
+  const learner = await as('sarah', '/formation/1')
+  await learner.getByRole('button', { name: /La prière/ }).click()
+  await expect(learner.getByText('Essaie de prier à voix haute')).toBeVisible()
+  await learner.getByLabel('Ta question ou ta réflexion').fill(question)
+  await learner.getByRole('button', { name: 'Envoyer', exact: true }).click()
+  await expect(learner.getByRole('listitem').filter({ hasText: question })).toContainText('Toi')
+
+  const pastor = await as('pasteur', '/formation/gestion')
+  await pastor.getByRole('link', { name: /^Questions \(\d+\)/ }).click()
+  const thread = pastor.locator('li', { has: pastor.getByRole('heading', { name: 'Sarah Nguyen' }) })
+  await expect(thread).toContainText('Attend une réponse')
+  const reply = `« Papa », en araméen. (${info.project.name})`
+  await thread.getByLabel('Ta réponse à Sarah').fill(reply)
+  await thread.getByRole('button', { name: 'Répondre' }).click()
+  await expect(thread).toContainText('Répondu')
+
+  // Sur l'accueil, Sarah voit la réponse et son cours en cours.
+  const home = await as('sarah', '/')
+  await expect(home.getByRole('link', { name: 'Continuer' })).toBeVisible()
+  await home.getByRole('link', { name: /Tu as reçu une réponse.*La prière/ }).click()
+  await expect(home.getByText(reply)).toBeVisible()
+  await home.goto('/formation?demo=1')
+  await expect(home.getByRole('heading', { name: 'École du disciple' })).toBeVisible()
+  await expect(home.getByText('Tu as reçu une réponse')).toHaveCount(0)
+})
+
+test('le message de relance est prêt à envoyer', async ({ as }) => {
+  const page = await as('pasteur', '/formation/gestion/apprenants')
+  const card = page.locator('li', { has: page.getByRole('heading', { name: 'Thomas Kerbrat' }) })
+  const href = (await card.getByRole('link', { name: 'Relancer par e-mail' }).getAttribute('href'))!
+  const mail = new URL(href)
+  expect(decodeURIComponent(mail.pathname)).toBe('thomas@demo.church')
+  expect(mail.searchParams.get('body')).toMatch(/^Bonjour Thomas,[^{}]*École du disciple[^{}]*\/formation\/1/)
 })
 
 test('le pasteur prépare un cours en brouillon puis le publie', async ({ as }, info) => {
@@ -141,11 +188,11 @@ test("une panne pendant le quiz se voit, sans perdre les réponses", async ({ as
 })
 
 test('un simple membre ne peut ni gérer ni suivre les autres', async ({ as, request }) => {
-  for (const path of ['/formation/gestion', '/formation/gestion/1', '/formation/gestion/apprenants']) {
+  for (const path of ['/formation/gestion', '/formation/gestion/1', '/formation/gestion/apprenants', '/formation/gestion/questions']) {
     const page = await as('sarah', path)
     await expect(page.getByText('réservée aux pasteurs')).toBeVisible()
   }
-  for (const path of ['/api/courses', '/api/course-learners', '/api/courses/1/learners'])
+  for (const path of ['/api/courses', '/api/course-learners', '/api/course-messages', '/api/courses/1/learners'])
     expect((await request.get(API + path, api('sarah'))).status(), path).toBe(403)
   // Personne n'ouvre un brouillon.
   expect((await request.get(`${API}/api/member/courses/3`, api('sarah'))).status()).toBe(404)
@@ -153,7 +200,7 @@ test('un simple membre ne peut ni gérer ni suivre les autres', async ({ as, req
 })
 
 test('aucun écran ne déborde en largeur', async ({ as }) => {
-  for (const [who, path] of [['pasteur', '/formation/gestion'], ['pasteur', '/formation/gestion/1'], ['pasteur', '/formation/gestion/1?onglet=apprenants'], ['pasteur', '/formation/gestion/apprenants'], ['sarah', '/formation'], ['sarah', '/formation/1']] as const) {
+  for (const [who, path] of [['pasteur', '/formation/gestion'], ['pasteur', '/formation/gestion/1'], ['pasteur', '/formation/gestion/1?onglet=apprenants'], ['pasteur', '/formation/gestion/apprenants'], ['pasteur', '/formation/gestion/questions'], ['sarah', '/formation'], ['sarah', '/formation/1']] as const) {
     const page = await as(who, path)
     await expect(page.getByText(/disciple/i).first()).toBeVisible()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)

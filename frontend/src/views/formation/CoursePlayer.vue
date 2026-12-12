@@ -8,7 +8,9 @@
       <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mt-2">{{ course.title }}</h1>
       <p v-if="course.description" class="text-gray-600 dark:text-gray-300 mt-1 whitespace-pre-line">{{ course.description }}</p>
       <ProgressBar class="my-4 max-w-md" :done="doneCount" :total="course.lessons.length" />
-      <p v-if="finished" role="status" class="mb-4 font-medium text-green-700 dark:text-green-400">🎉 {{ $t("formation.finished") }}</p>
+      <p v-if="finished" role="status" class="mb-4 font-medium text-green-700 dark:text-green-400">🎉 {{ $t("formation.finished") }}
+        <router-link :to="`/formation/${id}/attestation`" class="ml-2 underline">{{ $t("formation.certificate_open") }}</router-link>
+      </p>
 
       <p v-if="!lesson" class="text-gray-600 dark:text-gray-300">{{ $t("formation.no_lessons") }}</p>
       <div v-else class="grid gap-6 lg:grid-cols-[18rem_1fr]">
@@ -55,6 +57,8 @@
               {{ $t("formation.next") }} →
             </button>
           </div>
+
+          <LessonThread :key="`m${lesson.id}`" :lesson-id="lesson.id" />
         </article>
       </div>
     </template>
@@ -66,6 +70,7 @@ import { computed, nextTick, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import LessonQuiz from "../../components/formation/LessonQuiz.vue";
+import LessonThread from "../../components/formation/LessonThread.vue";
 import LessonVideo from "../../components/formation/LessonVideo.vue";
 import ProgressBar from "../../components/formation/ProgressBar.vue";
 import { showToast } from "../../stores/toast";

@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
-import { courses, houseGroup, members, team } from "./demo-data.mjs";
+import { courses, houseGroup, members, questions, team } from "./demo-data.mjs";
 
 const frontend = fileURLToPath(new URL("..", import.meta.url));
 const root = join(frontend, "..");
@@ -29,7 +29,7 @@ for (const f of files) {
     try {
       if (sql.trim()) db.exec(sql);
     } catch (e) {
-      if (f.includes("025_formation") || !/duplicate column|already exists|no such table/.test(e.message)) throw e;
+      if (/02[56]_formation/.test(f) || !/duplicate column|already exists|no such table/.test(e.message)) throw e;
     }
   }
 }
@@ -63,6 +63,11 @@ for (const { lessons, learners, ...course } of courses) {
       insert("lesson_progress", { lesson_id, member_id, attempts: hasQuiz ? 1 + (i % 2) : 0, best_score: hasQuiz ? 100 : null, completed_at: daysAgo(l.seen) });
     });
   }
+}
+for (const { lesson, learner, messages } of questions) {
+  const lesson_id = db.prepare("SELECT id FROM course_lessons WHERE title = ?").get(lesson).id;
+  for (const [author, body, days] of messages)
+    insert("lesson_messages", { lesson_id, member_id: ids[learner], author_id: ids[author], body, created_at: daysAgo(days) });
 }
 db.close();
 

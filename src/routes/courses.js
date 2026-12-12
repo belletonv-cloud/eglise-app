@@ -3,7 +3,7 @@ import { json, getBody, badRequest, requireId } from "../lib.js";
 import { hasPermission, getMemberFromRequest } from "../auth.js";
 import { validate, validationError } from "../validate.js";
 import { resolveRecipients } from "./resources.js";
-import { isHttpUrl, normalizeQuiz, parseQuiz } from "../courses.js";
+import { isHttpUrl, normalizeQuiz, parseQuiz, messageText, MESSAGE_ERROR } from "../courses.js";
 
 // ========================================
 // FORMATION — gestion des cours (pasteurs et admins)
@@ -105,7 +105,7 @@ export const coursesRoutes = [
   route("GET", "/api/course-learners", async (request, env) => {
     if (!(await canManage(request, env))) return forbidden();
     const rows = await env.DB.prepare(
-      `SELECT e.member_id, m.first_name, m.last_name, e.course_id, c.title AS course_title,
+      `SELECT e.member_id, m.first_name, m.last_name, m.email, e.course_id, c.title AS course_title,
          e.enrolled_at, e.last_seen_at,
          (SELECT COUNT(*) FROM course_lessons l WHERE l.course_id = c.id) AS lesson_count,
          (SELECT COUNT(*) FROM lesson_progress p JOIN course_lessons l ON l.id = p.lesson_id
@@ -165,6 +165,7 @@ export const coursesRoutes = [
     if (!(await getCourse(env, id))) return notFound();
     // Suppressions explicites : indépendant du pragma foreign_keys
     await env.DB.batch([
+      env.DB.prepare("DELETE FROM lesson_messages WHERE lesson_id IN (SELECT id FROM course_lessons WHERE course_id = ?)").bind(id),
       env.DB.prepare("DELETE FROM lesson_progress WHERE lesson_id IN (SELECT id FROM course_lessons WHERE course_id = ?)").bind(id),
       env.DB.prepare("DELETE FROM course_enrollments WHERE course_id = ?").bind(id),
       env.DB.prepare("DELETE FROM course_lessons WHERE course_id = ?").bind(id),
@@ -230,7 +231,8 @@ export const coursesRoutes = [
   route("DELETE", "/api/course-lessons/:id", async (request, env, params) => {
     const id = requireId(params);
     if (!id) return badRequest("ID invalide");
-    const [, res] = await env.DB.batch([
+    const [, , res] = await env.DB.batch([
+      env.DB.prepare("DELETE FROM lesson_messages WHERE lesson_id = ?").bind(id),
       env.DB.prepare("DELETE FROM lesson_progress WHERE lesson_id = ?").bind(id),
       env.DB.prepare("DELETE FROM course_lessons WHERE id = ?").bind(id),
     ]);
@@ -307,5 +309,52 @@ export const coursesRoutes = [
       .run();
     if (!res.meta.changes) return notFound("Inscription introuvable");
     return json({ success: true });
+  }),
+
+  // ---------- Questions ----------
+  // Un fil par leçon et par apprenant, ceux qui attendent une réponse d'abord.
+  route("GET", "/api/course-messages", async (request, env) => {
+    if (!(await canManage(request, env))) return forbidden();
+    const rows = await env.DB.prepare(
+      `SELECT lm.id, lm.lesson_id, lm.member_id, lm.body, lm.created_at, (lm.author_id IS lm.member_id) AS from_learner,
+         a.first_name AS author, m.first_name, m.last_name, l.title AS lesson_title, l.course_id, c.title AS course_title
+       FROM lesson_messages lm
+       JOIN members m ON m.id = lm.member_id
+       JOIN course_lessons l ON l.id = lm.lesson_id
+       JOIN courses c ON c.id = l.course_id
+       LEFT JOIN members a ON a.id = lm.author_id
+       ORDER BY lm.id`,
+    ).all();
+    const threads = new Map();
+    for (const { id, body, created_at, author, from_learner, ...thread } of rows.results) {
+      const key = `${thread.lesson_id}-${thread.member_id}`;
+      if (!threads.has(key)) threads.set(key, { ...thread, messages: [] });
+      const t = threads.get(key);
+      t.messages.push({ id, body, created_at, author, from_learner: !!from_learner });
+      t.waiting = !!from_learner;
+      t.last_id = id;
+    }
+    // Les questions : la plus ancienne d'abord. Les fils traités : le plus récent.
+    const data = [...threads.values()].sort(
+      (a, b) => b.waiting - a.waiting || (a.waiting ? a.last_id - b.last_id : b.last_id - a.last_id),
+    );
+    return json({ data, waiting: data.filter((t) => t.waiting).length });
+  }),
+
+  route("POST", "/api/course-lessons/:id/messages", async (request, env, params) => {
+    const id = requireId(params);
+    if (!id) return badRequest("ID invalide");
+    const body = await getBody(request);
+    const text = messageText(body);
+    if (!text) return badRequest(MESSAGE_ERROR);
+    const asked = await env.DB.prepare("SELECT 1 FROM lesson_messages WHERE lesson_id = ? AND member_id = ? LIMIT 1")
+      .bind(id, Number.isInteger(body.member_id) ? body.member_id : 0)
+      .first();
+    if (!asked) return notFound("Question introuvable");
+    const member = await getMemberFromRequest(request, env);
+    await env.DB.prepare("INSERT INTO lesson_messages (lesson_id, member_id, author_id, body) VALUES (?, ?, ?, ?)")
+      .bind(id, body.member_id, member.id, text)
+      .run();
+    return json({ success: true }, 201);
   }),
 ];
