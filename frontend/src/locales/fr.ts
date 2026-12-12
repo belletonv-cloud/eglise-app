@@ -619,6 +619,7 @@ export default {
     choose: "Sélectionner...",
   },
   menu: {
+    backups: "Sauvegardes",
     open: "Ouvrir le menu",
     pages: "Pages visibles",
     account: "Mon compte",
@@ -1353,11 +1354,23 @@ export default {
     unavailable: "Cette page n'est pas disponible pour ton rôle.",
     forbidden: "Cette page est réservée aux administrateurs.",
   },
+  adminBackups: {
+    title: "Sauvegardes",
+    intro: "Chaque dimanche matin, une copie complète de la base est rangée dans Cloudflare (Workers KV). Les 12 dernières sont gardées.",
+    now: "Sauvegarder maintenant",
+    running: "Sauvegarde en cours…",
+    done: "Sauvegarde terminée",
+    empty: "Aucune sauvegarde pour l'instant.",
+    summary: "{tables} tables, {rows} lignes, {size}",
+    download: "Télécharger",
+    note: "Le fichier contient toutes les données des membres : garde-le en lieu sûr. Pour revenir quelques jours en arrière, Cloudflare propose aussi le « Time Travel » de D1 (30 jours).",
+  },
   adminHome: {
     title: "Administration",
     subtitle: "Outils d’administration, rôles et configuration.",
     no_access: "Vous n’avez pas accès aux outils d’administration avec votre rôle actuel.",
     cards: {
+      backups_desc: "Copie complète de la base chaque dimanche, à télécharger.",
       pages_desc: "Choisir qui voit chaque page du menu.",
       members_desc: "Gérer les rôles, exceptions et permissions des membres.",
       roles_desc: "Gestion simple des rôles (legacy).",

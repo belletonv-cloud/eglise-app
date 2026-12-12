@@ -325,6 +325,11 @@ const router = createRouter({
       component: () => import("../views/AdminContentEditor.vue"),
     },
     {
+      path: "/admin/sauvegardes",
+      name: "admin-backups",
+      component: () => import("../views/AdminBackups.vue"),
+    },
+    {
       path: "/admin/pages",
       name: "admin-pages",
       component: () => import("../views/AdminPages.vue"),

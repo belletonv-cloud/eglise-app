@@ -9,6 +9,11 @@ binding = "DB"
 database_name = "eglise-db"
 database_id = "38d955d1-b300-445e-b06e-cfd9b1b953f0"
 
+# Sauvegardes hebdomadaires de la base (src/backup.js)
+[[kv_namespaces]]
+binding = "BACKUPS"
+id = "2b06324060e8402ba2d8e942322d2355"
+
 [triggers]
 crons = ["0 8 * * *"]
 

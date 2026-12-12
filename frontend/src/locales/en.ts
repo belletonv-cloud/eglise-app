@@ -221,11 +221,23 @@ export default {
     unavailable: "This page is not available for your role.",
     forbidden: "This page is reserved for administrators.",
   },
+  adminBackups: {
+    title: "Backups",
+    intro: "Every Sunday morning, a full copy of the database is stored in Cloudflare (Workers KV). The 12 most recent are kept.",
+    now: "Back up now",
+    running: "Backing up…",
+    done: "Backup complete",
+    empty: "No backups yet.",
+    summary: "{tables} tables, {rows} rows, {size}",
+    download: "Download",
+    note: "The file contains all member data: keep it somewhere safe. To go back a few days, Cloudflare also offers D1 “Time Travel” (30 days).",
+  },
   adminHome: {
     title: "Administration",
     subtitle: "Administration tools, roles and configuration.",
     no_access: "You don’t have access to administration tools with your current role.",
     cards: {
+      backups_desc: "Full copy of the database every Sunday, ready to download.",
       pages_desc: "Choose who sees each page of the menu.",
       members_desc: "Manage member roles, exceptions and permissions.",
       roles_desc: "Simple role management (legacy).",
@@ -743,6 +755,7 @@ export default {
     choose: "Select...",
 },
   menu: {
+    backups: "Backups",
     open: "Open the menu",
     pages: "Visible pages",
     account: "My Account",

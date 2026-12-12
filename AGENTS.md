@@ -205,3 +205,10 @@ Final validation gaps filled:
 ## Empty catch blocks fixed (17/06/2026)
 - `autoSchedule.js:191` — added `console.warn` to silent JSON.parse failure
 - `scheduledPeople.js:290` — added `console.warn` to FCM service account parse failure
+
+## Sauvegardes (Workers KV)
+
+- Chaque dimanche (cron quotidien de 8 h UTC, filtré sur le dimanche dans `scheduled`), `src/backup.js` copie toutes les tables (sauf journaux techniques) dans l'espace KV `eglise-backups` (binding `BACKUPS`, id dans `wrangler.toml`). Les 12 dernières sont gardées.
+- Clés : `AAAA-MM-JJ/index` (résumé, écrit en dernier), `AAAA-MM-JJ/<table>/<n>` (lignes JSON gzip, paquets ≤ 8 Mo).
+- Écran admin `/admin/sauvegardes` : liste, « Sauvegarder maintenant », téléchargement JSON. Routes `/api/admin/backups` (admin seulement).
+- Ne jamais mettre d'export dans le dépôt (public). R2 n'est pas utilisé : il demande un abonnement.
