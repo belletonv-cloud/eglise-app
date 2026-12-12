@@ -157,6 +157,21 @@ export default {
       return json({ error: "Not authenticated" }, 401);
     }
 
+    // Un corps JSON doit être un objet : du texte illisible, un tableau ou null
+    // faisaient planter les routes qui lisent body.champ.
+    const type = request.headers.get("Content-Type") ?? "";
+    if (!isPublic && ["POST", "PUT", "PATCH"].includes(request.method) && (!type || type.includes("application/json"))) {
+      const text = await request.clone().text();
+      if (text.trim()) {
+        let parsed;
+        try {
+          parsed = JSON.parse(text);
+        } catch {}
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+          return json({ error: "Le contenu envoyé n'est pas un objet JSON valide" }, 400);
+      }
+    }
+
     const startTime = Date.now();
     try {
       const response = await router2(request, env);
@@ -173,6 +188,15 @@ export default {
     } catch (e) {
       await logApiCall(request, env, null, Date.now() - startTime, e);
       console.error("Unhandled route error:", e);
+      // Erreurs dues à la demande, pas au serveur : un élément lié qui n'existe
+      // pas, un doublon, un champ obligatoire absent.
+      const message = String(e?.message ?? "");
+      if (/FOREIGN KEY constraint failed/.test(message))
+        return json({ error: "Un élément lié est introuvable" }, 404);
+      if (/UNIQUE constraint failed/.test(message))
+        return json({ error: "Cet élément existe déjà" }, 409);
+      if (/NOT NULL constraint failed|D1_TYPE_ERROR/.test(message))
+        return json({ error: "Des informations obligatoires manquent" }, 400);
       return json({ error: "Internal server error" }, 500);
     }
   },

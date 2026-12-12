@@ -26,16 +26,23 @@ export function unauthorized(msg = 'Unauthorized') {
   return json({ error: msg }, 403)
 }
 
+// Un objet, ou null si le corps est illisible ou n'est pas un objet (les routes
+// répondent alors 400). Sans corps du tout, un objet vide : les champs sont
+// absents et la validation de chaque route s'en charge.
 export async function getBody(request) {
   try {
-    return await request.json()
-  } catch (e) {
-    console.error('getBody: failed to parse JSON body', e)
+    const text = await request.text()
+    if (!text.trim()) return {}
+    const body = JSON.parse(text)
+    return body && typeof body === 'object' && !Array.isArray(body) ? body : null
+  } catch {
     return null
   }
 }
 
 export function validate(rules, data) {
+  // Corps illisible (null) : chaque champ est absent.
+  if (!data || typeof data !== 'object') data = {}
   for (const [field, rule] of Object.entries(rules)) {
     const val = data[field]
     if (rule.required) {
@@ -49,9 +56,14 @@ export function validate(rules, data) {
   return null
 }
 
+// Identifiant entier positif, ou null. Strict : « 1.5 » ou « 1' OR 1=1 » ne
+// doivent pas désigner l'élément 1, comme le ferait parseInt.
+export function toId(value) {
+  return /^[1-9]\d{0,15}$/.test(String(value ?? '')) ? Number(value) : null
+}
+
 export function requireId(params) {
-  const id = parseInt(params.id || params.pid || params.tid || params.gid || params.sid || params.mid || params.eid || '0', 10)
-  return isNaN(id) || id <= 0 ? null : id
+  return toId(params.id || params.pid || params.tid || params.gid || params.sid || params.mid || params.eid)
 }
 
 export async function dbFirst(db, sql, ...params) {

@@ -357,7 +357,7 @@ async function fetchMembers() {
             q: searchQuery.value,
             teamId: null,
         });
-        members.value = res.members ?? [];
+        members.value = Array.isArray(res?.members) ? res.members : [];
         total.value = res.total ?? members.value.length;
 
         try {

@@ -1,6 +1,8 @@
 import { CORS } from './lib.js'
 
 export function validate(schema, data) {
+  // Corps illisible (null) : chaque champ est absent.
+  if (!data || typeof data !== 'object') data = {}
   const errors = []
   for (const [key, rules] of Object.entries(schema)) {
     const val = data[key]

@@ -1,4 +1,4 @@
-import { CORS, json, badRequest, notFound, getBody, requireId, dbFirst, dbAll } from '../lib.js';
+import { CORS, json, badRequest, notFound, getBody, requireId, dbFirst, dbAll, toId } from '../lib.js';
 import { hasPermission, getMemberFromRequest, requirePermission } from '../auth.js';
 import { route } from '../routes.js';
 import { triggerWebhooks } from '../webhooks.js';
@@ -82,7 +82,7 @@ export const portalRoutes = [
       // Auth required — preferences include unavailable dates and personal notes
       const caller = await getMemberFromRequest(request, env);
       if (!caller) return json({ error: "Not authenticated" }, 401);
-      const memberId = parseInt(params.memberId, 10);
+      const memberId = toId(params.memberId);
       if (!memberId) return badRequest("Invalid member ID");
       // Members can only read their own preferences unless admin/scheduler
       const canViewOthers =
@@ -111,7 +111,7 @@ export const portalRoutes = [
     "PUT",
     "/api/volunteer-preferences/:memberId",
     async (request, env, params) => {
-      const memberId = parseInt(params.memberId, 10);
+      const memberId = toId(params.memberId);
       if (!memberId) return badRequest("Invalid member ID");
       const member = await getMemberFromRequest(request, env);
       // Allow self-service (member editing own preferences) or users with edit_members permission

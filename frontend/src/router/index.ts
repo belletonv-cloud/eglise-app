@@ -325,6 +325,11 @@ const router = createRouter({
       component: () => import("../views/AdminContentEditor.vue"),
     },
     {
+      path: "/admin/pages",
+      name: "admin-pages",
+      component: () => import("../views/AdminPages.vue"),
+    },
+    {
       path: "/admin/test-accounts",
       name: "admin-test-accounts",
       component: () => import("../views/TestAccountsPanel.vue"),

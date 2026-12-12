@@ -208,11 +208,25 @@ export default {
     back: "← Back",
   },
 
+  adminPages: {
+    title: "Visible pages",
+    intro: "Choose who sees each page in the menu. Administrators always see everything.",
+    audience_all: "Everyone",
+    audience_leaders: "Leaders only",
+    audience_admins: "Administrators only",
+    note: "“Leaders”: any role other than member, volunteer, viewer or guest. Hiding a page does not change data permissions: someone without access still cannot see that data elsewhere.",
+    save: "Save",
+    show_all: "Show everything",
+    saved: "Choice saved",
+    unavailable: "This page is not available for your role.",
+    forbidden: "This page is reserved for administrators.",
+  },
   adminHome: {
     title: "Administration",
     subtitle: "Administration tools, roles and configuration.",
     no_access: "You don’t have access to administration tools with your current role.",
     cards: {
+      pages_desc: "Choose who sees each page of the menu.",
       members_desc: "Manage member roles, exceptions and permissions.",
       roles_desc: "Simple role management (legacy).",
       oneclick_desc: "Quick admin actions (token-based).",
@@ -729,6 +743,8 @@ export default {
     choose: "Select...",
 },
   menu: {
+    open: "Open the menu",
+    pages: "Visible pages",
     account: "My Account",
     dashboard: "Dashboard",
     home: "Home",

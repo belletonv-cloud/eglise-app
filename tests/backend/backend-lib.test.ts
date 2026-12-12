@@ -179,3 +179,21 @@ describe('lib generateSecureToken', () => {
     expect(short.length).toBeLessThan(long.length)
   })
 })
+
+describe('robustesse des entrées', () => {
+  it("un identifiant n'est accepté qu'entier et positif", () => {
+    expect(requireId({ id: '12' })).toBe(12)
+    for (const id of ['1.5', "1' OR 1=1", '-1', '0', 'abc', '', '1e3', ' 1', '99999999999999999'])
+      expect(requireId({ id }), id).toBeNull()
+  })
+
+  it('un corps vide donne un objet vide, un corps qui n\'est pas un objet donne null', async () => {
+    const body = (b?: string) => getBody(new Request('http://localhost', { method: 'POST', body: b }))
+    expect(await body()).toEqual({})
+    for (const b of ['[]', 'null', '12', '"texte"']) expect(await body(b), b).toBeNull()
+  })
+
+  it('la validation traite un corps absent comme des champs manquants', () => {
+    expect(validate({ name: { required: true } } as any, null as any)).toBeTruthy()
+  })
+})

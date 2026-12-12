@@ -111,6 +111,18 @@ Déployée sur Cloudflare Workers + Pages.
 - **Tests** : `tests/backend/formation.test.ts` exécute le vrai SQL sur `node:sqlite` (Node ≥ 22.13) ; `cd frontend && npm run test:formation` joue le parcours complet (`CHROME=1` pour le Chrome installé, `SAFARI=1` pour ajouter l'iPhone)
 - **Démo locale** : `cd frontend && npm run demo:formation`, puis http://localhost:5173/formation/gestion?demo=1. Données fictives dans `e2e-formation/demo-data.mjs`, base recréée à chaque démarrage.
 
+## Pages visibles (choix de l'admin)
+
+- **Écran** : `/admin/pages` (admin seulement). Chaque page du menu : tout le monde, responsables (tout rôle autre que member/volunteer/viewer/guest) ou administrateurs. L'admin voit toujours tout.
+- **Données** : table `page_visibility` (`migrations/027_page_visibility.sql`, à appliquer avant de déployer), `GET/PUT /api/page-visibility`. Une page absente de la table est visible par tous.
+- **Frontend** : liste des pages dans `utils/pages.ts` (une nouvelle page du menu doit y être ajoutée), filtrage du menu et renvoi à l'accueil dans `App.vue`. Ce n'est que de l'affichage : les droits sur les données restent vérifiés par chaque route.
+
+## Robustesse
+
+- `cd frontend && npx playwright test --config playwright.formation.config.ts robustesse` : chaque écran face à une API en panne, illisible ou incohérente, puis chaque route face à des données absurdes (aucune erreur 500 tolérée).
+- Côté serveur : un corps JSON doit être un objet (sinon 400, dans `src/index.js`) ; `getBody` renvoie `{}` sans corps et `null` pour un corps illisible ; `requireId`/`toId` n'acceptent qu'un entier positif strict ; une contrainte SQL violée par la demande répond 404/409/400 au lieu de 500.
+- Côté client : `api` traite une lecture de forme inattendue comme une panne (liste vide ou null).
+
 ## Conventions
 
 - Frontend dev : `cd frontend && npm run dev` → http://localhost:5173

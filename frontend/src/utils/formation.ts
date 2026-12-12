@@ -95,6 +95,10 @@ export async function formationFetch<T = any>(
   }
   const data = await res.json().catch(() => null);
   if (res.status === 403) throw new FormationError("forbidden");
+  // Une réponse illisible, ou dont « data » n'est ni une liste ni un objet, est
+  // une panne : l'écran l'annonce au lieu de planter.
+  if (res.ok && (!data || typeof data !== "object" || ("data" in data && (data.data === null || typeof data.data !== "object"))))
+    throw new FormationError("error");
   // Les messages 4xx de l'API formation sont écrits pour l'utilisateur.
   if (!res.ok)
     throw new FormationError("error", res.status < 500 ? (data?.error ?? "") : "");

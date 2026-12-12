@@ -1,5 +1,5 @@
 import { route } from "../routes.js";
-import { json, getBody, badRequest, requireId } from "../lib.js";
+import { json, getBody, badRequest, requireId, toId } from "../lib.js";
 import { validate, validationError } from "../validate.js";
 
 // ========================================
@@ -60,7 +60,7 @@ export const eventParticipantsRoutes = [
   // Retrait d'un participant (admin), par id de ligne de participation.
   route("DELETE", "/api/church-events/:id/participants/:pid", async (request, env, params) => {
     const eventId = requireId({ id: params.id });
-    const pid = parseInt(params.pid || "0", 10);
+    const pid = toId(params.pid);
     if (!eventId || !pid || pid <= 0) return badRequest("ID invalide");
     const res = await env.DB.prepare(
       "DELETE FROM church_event_participants WHERE id = ? AND event_id = ?",

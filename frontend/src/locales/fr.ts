@@ -619,6 +619,8 @@ export default {
     choose: "Sélectionner...",
   },
   menu: {
+    open: "Ouvrir le menu",
+    pages: "Pages visibles",
     account: "Mon compte",
     dashboard: "Tableau de bord",
     home: "Accueil",
@@ -1338,11 +1340,25 @@ export default {
     back: "Retour",
   },
 
+  adminPages: {
+    title: "Pages visibles",
+    intro: "Choisis qui voit chaque page dans le menu. Les administrateurs voient toujours tout.",
+    audience_all: "Tout le monde",
+    audience_leaders: "Responsables seulement",
+    audience_admins: "Administrateurs seulement",
+    note: "« Responsables » : tout rôle autre que membre, bénévole, lecteur ou invité. Masquer une page ne change pas les droits sur les données : une personne qui n'y a pas droit ne les voit toujours pas ailleurs.",
+    save: "Enregistrer",
+    show_all: "Tout afficher",
+    saved: "Choix enregistré",
+    unavailable: "Cette page n'est pas disponible pour ton rôle.",
+    forbidden: "Cette page est réservée aux administrateurs.",
+  },
   adminHome: {
     title: "Administration",
     subtitle: "Outils d’administration, rôles et configuration.",
     no_access: "Vous n’avez pas accès aux outils d’administration avec votre rôle actuel.",
     cards: {
+      pages_desc: "Choisir qui voit chaque page du menu.",
       members_desc: "Gérer les rôles, exceptions et permissions des membres.",
       roles_desc: "Gestion simple des rôles (legacy).",
       oneclick_desc: "Actions administratives rapides (avec token).",
