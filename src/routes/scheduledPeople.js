@@ -14,6 +14,7 @@ import {
 } from "../auth.js";
 import { route } from "../routes.js";
 import { sendFcmV1FireAndForget } from "../fcm.js";
+import { triggerWebhooks } from "../webhooks.js";
 
 export const scheduledPeopleRoutes = [
   // ========================================

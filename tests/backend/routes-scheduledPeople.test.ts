@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { scheduledPeopleRoutes } from '../../src/routes/scheduledPeople.js'
 
 vi.mock('../../src/auth.js', () => ({
@@ -7,7 +7,13 @@ vi.mock('../../src/auth.js', () => ({
   requirePermission: vi.fn(),
 }))
 
+// Mock du vrai module : un stub global masquait l'import manquant dans la route.
+vi.mock('../../src/webhooks.js', () => ({
+  triggerWebhooks: vi.fn(() => Promise.resolve()),
+}))
+
 import { hasPermission, getMemberFromRequest } from '../../src/auth.js'
+import { triggerWebhooks } from '../../src/webhooks.js'
 const mockedHasPermission = vi.mocked(hasPermission)
 const mockedGetMemberFromRequest = vi.mocked(getMemberFromRequest)
 
@@ -25,11 +31,6 @@ describe('scheduledPeopleRoutes', () => {
     vi.clearAllMocks()
     mockedHasPermission.mockResolvedValue(true)
     mockedGetMemberFromRequest.mockResolvedValue({ id: 1, role: 'admin' })
-    globalThis.triggerWebhooks = vi.fn().mockReturnValue(Promise.resolve())
-  })
-
-  afterEach(() => {
-    delete globalThis.triggerWebhooks
   })
 
   it('exports an array of routes', () => {
@@ -85,6 +86,7 @@ describe('scheduledPeopleRoutes', () => {
         { id: '1' },
       )
       expect(response.status).toBe(201)
+      expect(triggerWebhooks).toHaveBeenCalledWith({ DB }, 'schedule.created', expect.objectContaining({ member_id: 5 }))
     })
   })
 
